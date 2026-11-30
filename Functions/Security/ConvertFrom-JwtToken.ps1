@@ -279,6 +279,7 @@
             'xms_cc' = 'Client capabilities'
             'xms_mirid' = 'Managed identity resource ID'
             'ver' = 'Version'
+            'verified_primary_email' = 'User verified primary email address'
         }
 
         $timestampClaims = @('iat', 'exp', 'nbf', 'auth_time', 'updated_at')
