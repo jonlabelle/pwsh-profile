@@ -28,13 +28,7 @@
       # List of targeted PowerShell versions
       TargetVersions = @(
         '5.1',  # Windows PowerShell (legacy)
-        '6.1',  # PowerShell Core (first stable)
-        '6.2',  # PowerShell Core LTS
-        '7.0',  # PowerShell 7 initial release
-        '7.1',  # First PowerShell 7 LTS
-        '7.2',  # PowerShell 7 LTS
-        '7.4',  # PowerShell 7 LTS (current)
-        '7.5'   # Latest stable
+        '7.7'   # Latest stable
       )
     }
   }
