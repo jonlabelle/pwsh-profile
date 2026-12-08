@@ -244,6 +244,16 @@ pwsh -NoProfile -File ./Invoke-Tests.ps1 -TestType All -OutputFormat Detailed
 pwsh -NoProfile -File ./Invoke-Tests.ps1 -TestType All -ShowTimingSummary
 ```
 
+### Formatting
+
+In VS Code, choose **Tasks: Run Task** and select:
+
+- **pwsh: Check Formatting** to list files that would change, without writing. The task exits with code 1 if it finds differences.
+- **pwsh: Apply Formatting** to write only those changes, preserving each file's encoding.
+
+Both tasks use PSScriptAnalyzer's `Invoke-Formatter` with the Allman preset and formatting overrides from [.vscode/settings.json](.vscode/settings.json).
+They include tracked and non-ignored untracked `.ps1`, `.psm1`, and `.psd1` files throughout the project.
+
 ### Code Analysis
 
 All code must pass **PSScriptAnalyzer** with no errors:

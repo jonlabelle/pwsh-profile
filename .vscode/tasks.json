@@ -47,6 +47,22 @@
       ]
     },
     {
+      "label": "pwsh: Check Formatting",
+      "type": "shell",
+      "command": "pwsh",
+      "args": ["-NoProfile", "-File", "./.vscode/Format-Project.ps1"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "pwsh: Apply Formatting",
+      "type": "shell",
+      "command": "pwsh",
+      "args": ["-NoProfile", "-File", "./.vscode/Format-Project.ps1", "-Write"],
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
       "label": "pwsh: Run Current File",
       "type": "shell",
       "command": "pwsh",
