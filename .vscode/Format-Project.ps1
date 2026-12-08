@@ -2,15 +2,22 @@
 [CmdletBinding()]
 param([switch]$Write)
 
+# This script formats all PowerShell files in the project according to the
+# VS Code PowerShell extension's formatting settings defined in ./.vscode/settings.json,
+# and applies them using PSScriptAnalyzer's Invoke-Formatter.
+
 $ErrorActionPreference = 'Stop'
+
 $root = Split-Path -Parent $PSScriptRoot
 $module = Get-Module -Name PSScriptAnalyzer
 $editor = Get-Content -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'settings.json') -Raw | ConvertFrom-Json
 $preset = $editor.'powershell.codeFormatting.preset'
+
 if ($preset -eq 'Custom') { $preset = '' }
 $settings = Import-PowerShellDataFile -Path (Join-Path -Path $module.ModuleBase -ChildPath "Settings/CodeFormatting$preset.psd1")
 
-# Invoke-Formatter does not read the PowerShell extension's workspace settings.
+# Invoke-Formatter does not read the PowerShell extension's workspace settings,
+# but we can grab them ourselves and apply them to the rules.
 $rules = $settings.Rules
 $rules.PSAlignAssignmentStatement.CheckHashtable = $editor.'powershell.codeFormatting.alignPropertyValuePairs'
 $rules.PSUseConsistentWhitespace.CheckInnerBrace = $editor.'powershell.codeFormatting.whitespaceInsideBrace'
@@ -22,6 +29,7 @@ $rules.PSUseCorrectCasing.Enable = $editor.'powershell.codeFormatting.useCorrect
 $settings.IncludeRules += 'PSAvoidUsingCmdletAliases', 'PSAvoidUsingDoubleQuotesForConstantString'
 $rules.PSAvoidUsingCmdletAliases = @{ Enable = $editor.'powershell.codeFormatting.autoCorrectAliases' }
 $rules.PSAvoidUsingDoubleQuotesForConstantString = @{ Enable = $editor.'powershell.codeFormatting.useConstantStrings' }
+
 if (-not $preset)
 {
     $rules.PSPlaceOpenBrace.OnSameLine = $editor.'powershell.codeFormatting.openBraceOnSameLine'
@@ -93,4 +101,5 @@ if ($changes -gt 0 -and -not $Write)
     Write-Output "$changes file(s) need formatting."
     exit 1
 }
+
 Write-Output "Formatting complete. $changes file(s) changed."
