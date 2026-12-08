@@ -228,7 +228,7 @@ function Show-ProfileFunction
         {
             # Get all PowerShell files in the Functions directory and subdirectories
             $functionFiles = Get-ChildItem -Path $functionsPath -Filter '*.ps1' -File -Recurse |
-            Where-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Name) -match '-' }
+                Where-Object { [System.IO.Path]::GetFileNameWithoutExtension($_.Name) -match '-' }
 
             if (-not $functionFiles)
             {

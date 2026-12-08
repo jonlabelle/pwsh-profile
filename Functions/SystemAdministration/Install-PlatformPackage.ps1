@@ -297,8 +297,8 @@ function Install-PlatformPackage
             }
 
             $items = @($Value) |
-            Where-Object { $null -ne $_ -and -not [String]::IsNullOrWhiteSpace("$($_)") } |
-            ForEach-Object { "$($_)".Trim() }
+                Where-Object { $null -ne $_ -and -not [String]::IsNullOrWhiteSpace("$($_)") } |
+                ForEach-Object { "$($_)".Trim() }
 
             return ($items -join ', ')
         }
@@ -348,7 +348,7 @@ function Install-PlatformPackage
             }
 
             return $null -ne (Get-Command -Name $Name -CommandType Application -ErrorAction SilentlyContinue |
-                Select-Object -First 1)
+                    Select-Object -First 1)
         }
 
         function Get-LinuxDistributionInfo
@@ -527,9 +527,9 @@ function Install-PlatformPackage
 
             $packageManagers = @(
                 $PackageRecords |
-                Where-Object { $_ -and $_.PSObject.Properties['PackageManager'] -and -not [String]::IsNullOrWhiteSpace("$($_.PackageManager)") } |
-                ForEach-Object { "$($_.PackageManager)".Trim().ToLowerInvariant() } |
-                Select-Object -Unique
+                    Where-Object { $_ -and $_.PSObject.Properties['PackageManager'] -and -not [String]::IsNullOrWhiteSpace("$($_.PackageManager)") } |
+                    ForEach-Object { "$($_.PackageManager)".Trim().ToLowerInvariant() } |
+                    Select-Object -Unique
             )
 
             if ($packageManagers.Count -gt 1)
@@ -837,7 +837,7 @@ function Install-PlatformPackage
             }
 
             $idCommand = Get-Command -Name 'id' -CommandType Application -ErrorAction SilentlyContinue |
-            Select-Object -First 1
+                Select-Object -First 1
 
             if (-not $idCommand)
             {
@@ -928,9 +928,9 @@ function Install-PlatformPackage
 
             $lines = @(
                 $Output |
-                Where-Object { $null -ne $_ } |
-                ForEach-Object { "$($_)" } |
-                Where-Object { -not [String]::IsNullOrWhiteSpace($_) }
+                    Where-Object { $null -ne $_ } |
+                    ForEach-Object { "$($_)" } |
+                    Where-Object { -not [String]::IsNullOrWhiteSpace($_) }
             )
 
             if ($lines.Count -eq 0)
@@ -1356,9 +1356,9 @@ function Install-PlatformPackage
 
                 $measuredMaximum = @(
                     $Values |
-                    Where-Object { $null -ne $_ } |
-                    ForEach-Object { "$_".Length } |
-                    Measure-Object -Maximum
+                        Where-Object { $null -ne $_ } |
+                        ForEach-Object { "$_".Length } |
+                        Measure-Object -Maximum
                 )[0].Maximum
 
                 if ($null -eq $measuredMaximum)
@@ -2538,15 +2538,15 @@ function Install-PlatformPackage
         $skippedCount = @($results | Where-Object { $_.Status -eq 'Skipped' }).Count
         $informationalResults = @(
             $results |
-            Where-Object { $_.PSObject.Properties['InformationalOutput'] -and @($_.InformationalOutput).Count -gt 0 } |
-            ForEach-Object {
-                [PSCustomObject]@{
-                    Name = $_.Name
-                    Id = $_.Id
-                    Status = $_.Status
-                    Lines = @($_.InformationalOutput)
+                Where-Object { $_.PSObject.Properties['InformationalOutput'] -and @($_.InformationalOutput).Count -gt 0 } |
+                ForEach-Object {
+                    [PSCustomObject]@{
+                        Name = $_.Name
+                        Id = $_.Id
+                        Status = $_.Status
+                        Lines = @($_.InformationalOutput)
+                    }
                 }
-            }
         )
 
         return [PSCustomObject]@{

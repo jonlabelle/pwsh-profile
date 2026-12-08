@@ -266,7 +266,7 @@ function Resize-Image
                 foreach ($commandName in $commandNames)
                 {
                     $command = Get-Command -Name $commandName -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-                    Select-Object -First 1
+                        Select-Object -First 1
                     if ($command) { return $command.Path }
                 }
 
@@ -334,7 +334,7 @@ function Resize-Image
             param([String]$DirectoryPath)
 
             Get-ChildItem -LiteralPath $DirectoryPath -File -ErrorAction Stop |
-            Where-Object { Test-ResizeImageFilter -FileInfo $_ }
+                Where-Object { Test-ResizeImageFilter -FileInfo $_ }
             if ($Recurse)
             {
                 foreach ($directory in (Get-ChildItem -LiteralPath $DirectoryPath -Directory -ErrorAction Stop))

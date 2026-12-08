@@ -61,7 +61,7 @@ Describe 'Get-ReverseDns' {
         It 'Should require the IPAddress parameter' {
             $param = (Get-Command Get-ReverseDns).Parameters['IPAddress']
             $param.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] } |
-            ForEach-Object { $_.Mandatory } | Should-ContainCollection $true
+                ForEach-Object { $_.Mandatory } | Should-ContainCollection $true
         }
 
         It 'Should reject invalid IP addresses' {

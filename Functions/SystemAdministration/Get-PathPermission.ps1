@@ -142,7 +142,7 @@ function Get-PathPermission
             if ($UseLiteralPath)
             {
                 return [PSCustomObject]@{
-                    Paths       = @($InputPath)
+                    Paths = @($InputPath)
                     ErrorRecord = $null
                 }
             }
@@ -151,7 +151,7 @@ function Get-PathPermission
             if ($resolvedPaths.Count -gt 0)
             {
                 return [PSCustomObject]@{
-                    Paths       = $resolvedPaths
+                    Paths = $resolvedPaths
                     ErrorRecord = $null
                 }
             }
@@ -165,7 +165,7 @@ function Get-PathPermission
                 $InputPath
             )
             return [PSCustomObject]@{
-                Paths       = @()
+                Paths = @()
                 ErrorRecord = $errorRecord
             }
         }
@@ -241,11 +241,11 @@ function Get-PathPermission
 
             $entries = @(
                 $Acl.Access |
-                Select-Object -Property IdentityReference, AccessControlType, FileSystemRights |
-                Sort-Object -Property IdentityReference, AccessControlType, FileSystemRights -Unique |
-                ForEach-Object {
-                    '{0}:{1}:{2}' -f $_.IdentityReference, $_.AccessControlType, $_.FileSystemRights
-                }
+                    Select-Object -Property IdentityReference, AccessControlType, FileSystemRights |
+                    Sort-Object -Property IdentityReference, AccessControlType, FileSystemRights -Unique |
+                    ForEach-Object {
+                        '{0}:{1}:{2}' -f $_.IdentityReference, $_.AccessControlType, $_.FileSystemRights
+                    }
             )
 
             if ($entries.Count -eq 0)
@@ -377,7 +377,7 @@ function Get-PathPermission
                             {
                                 $accessRules = @(
                                     $acl.Access |
-                                    Select-Object -Property IdentityReference, AccessControlType, FileSystemRights, IsInherited, InheritanceFlags, PropagationFlags
+                                        Select-Object -Property IdentityReference, AccessControlType, FileSystemRights, IsInherited, InheritanceFlags, PropagationFlags
                                 )
                             }
                         }

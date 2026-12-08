@@ -147,7 +147,7 @@ exit 64
     if (-not $isWindowsPlatform)
     {
         $chmodCommand = Get-Command -Name 'chmod' -CommandType Application -ErrorAction SilentlyContinue |
-        Select-Object -First 1
+            Select-Object -First 1
         if ($chmodCommand)
         {
             & $chmodCommand.Source 755 $brewPath

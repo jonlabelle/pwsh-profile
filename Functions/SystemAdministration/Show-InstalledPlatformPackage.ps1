@@ -388,8 +388,8 @@ function Show-InstalledPlatformPackage
             }
 
             $items = @($Value) |
-            Where-Object { $null -ne $_ -and -not [String]::IsNullOrWhiteSpace("$($_)") } |
-            ForEach-Object { "$($_)".Trim() }
+                Where-Object { $null -ne $_ -and -not [String]::IsNullOrWhiteSpace("$($_)") } |
+                ForEach-Object { "$($_)".Trim() }
 
             return ($items -join ', ')
         }
@@ -439,7 +439,7 @@ function Show-InstalledPlatformPackage
             }
 
             return $null -ne (Get-Command -Name $Name -CommandType Application -ErrorAction SilentlyContinue |
-                Select-Object -First 1)
+                    Select-Object -First 1)
         }
 
         function Test-InteractiveWingetDescriptionEnrichmentShouldBeSkipped
@@ -1241,9 +1241,9 @@ function Show-InstalledPlatformPackage
 
                 $measuredMaximum = @(
                     $Values |
-                    Where-Object { $null -ne $_ } |
-                    ForEach-Object { "$_".Length } |
-                    Measure-Object -Maximum
+                        Where-Object { $null -ne $_ } |
+                        ForEach-Object { "$_".Length } |
+                        Measure-Object -Maximum
                 )[0].Maximum
 
                 if ($null -eq $measuredMaximum)

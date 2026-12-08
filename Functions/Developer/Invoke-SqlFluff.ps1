@@ -254,7 +254,7 @@ function Invoke-SqlFluff
             'Local'
             {
                 $sqlFluffCommand = Get-Command -Name 'sqlfluff' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-                Select-Object -First 1
+                    Select-Object -First 1
                 if (-not $sqlFluffCommand)
                 {
                     throw 'SQLFluff is not installed or not available in PATH. Install SQLFluff or use -Runtime Docker.'
@@ -272,7 +272,7 @@ function Invoke-SqlFluff
             {
                 # Auto mode: prefer local SQLFluff, otherwise fall back to Docker.
                 $sqlFluffCommand = Get-Command -Name 'sqlfluff' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-                Select-Object -First 1
+                    Select-Object -First 1
                 if ($sqlFluffCommand)
                 {
                     Write-Verbose "Runtime mode: Auto (using local SQLFluff at: $($sqlFluffCommand.Source))"

@@ -119,8 +119,8 @@ Describe 'Show-FileStorageMetrics' {
 
             $ansiCodes = @(
                 [Regex]::Matches($result, "$([Char]27)\[(?<Code>[0-9;]+)m") |
-                ForEach-Object { $_.Groups['Code'].Value } |
-                Sort-Object -Unique
+                    ForEach-Object { $_.Groups['Code'].Value } |
+                    Sort-Object -Unique
             )
             $ansiCodes | Should -Contain '38;5;37'
             $ansiCodes | Should -Contain '38;5;244'
@@ -225,7 +225,7 @@ Describe 'Show-FileStorageMetrics' {
             $result.Paths.Count | Should -Be 2
             $result.PathBreakdown.Count | Should -Be 2
             $result.FileCount | Should -Be 1
-            @($result.PathBreakdown | Where-Object FileCount -eq 0).Count | Should -Be 1
+            @($result.PathBreakdown | Where-Object FileCount -EQ 0).Count | Should -Be 1
         }
 
         It 'accepts directory paths from the pipeline' {
@@ -272,8 +272,8 @@ Describe 'Show-FileStorageMetrics' {
             New-StorageMetricTestFile -Path (Join-Path -Path $script:TestRoot -ChildPath 'LICENSE') -Length 30 | Out-Null
 
             $result = Show-FileStorageMetrics -Path $script:TestRoot -AllDates -AsObject
-            $logGroup = $result.ExtensionBreakdown | Where-Object Extension -eq '.log'
-            $noExtensionGroup = $result.ExtensionBreakdown | Where-Object Extension -eq '(none)'
+            $logGroup = $result.ExtensionBreakdown | Where-Object Extension -EQ '.log'
+            $noExtensionGroup = $result.ExtensionBreakdown | Where-Object Extension -EQ '(none)'
 
             $logGroup.FileCount | Should -Be 2
             $logGroup.TotalBytes | Should -Be 30
@@ -458,7 +458,7 @@ Describe 'Show-FileStorageMetrics' {
             $result = Show-FileStorageMetrics -Path $script:TestRoot -Filter '*.log' `
                 -DateField LastWriteTime -ReferenceDate $referenceDate -Days 0 `
                 -GrowthWindowDays 30 -ProjectionDays 10 -CapacityHeadroomPercent 20 -AsObject
-            $volume = $result.VolumeBreakdown | Where-Object MountPoint -eq ([System.IO.Path]::GetPathRoot($script:TestRoot))
+            $volume = $result.VolumeBreakdown | Where-Object MountPoint -EQ ([System.IO.Path]::GetPathRoot($script:TestRoot))
             if ($null -eq $volume)
             {
                 $volume = $result.VolumeBreakdown | Select-Object -First 1

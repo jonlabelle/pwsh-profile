@@ -221,7 +221,7 @@ Describe 'Convert-LineEnding Integration Tests' {
         It 'Should work seamlessly with Get-ChildItem pipeline for specific file types' {
             # Convert only PowerShell files using pipeline
             Get-ChildItem -Path $script:PipelineDir -Filter '*.ps1' -Recurse |
-            Convert-LineEnding -LineEnding 'LF'
+                Convert-LineEnding -LineEnding 'LF'
 
             # PowerShell files should be converted
             $mainContent = [System.IO.File]::ReadAllText((Join-Path -Path $script:PipelineDir -ChildPath 'main.ps1'))
@@ -238,8 +238,8 @@ Describe 'Convert-LineEnding Integration Tests' {
         It 'Should work with Where-Object filtering in pipeline' {
             # Convert files larger than a certain size
             $processedFiles = Get-ChildItem -Path $script:PipelineDir -Recurse -File |
-            Where-Object { $_.Length -gt 20 } |
-            Convert-LineEnding -LineEnding 'LF' -PassThru
+                Where-Object { $_.Length -gt 20 } |
+                Convert-LineEnding -LineEnding 'LF' -PassThru
 
             # Verify that files were processed correctly
             if ($processedFiles)
@@ -253,7 +253,7 @@ Describe 'Convert-LineEnding Integration Tests' {
 
         It 'Should provide detailed information with PassThru in pipeline scenarios' {
             $results = Get-ChildItem -Path $script:PipelineDir -Filter '*.md' -Recurse |
-            Convert-LineEnding -LineEnding 'CRLF' -PassThru
+                Convert-LineEnding -LineEnding 'CRLF' -PassThru
 
             $results | Should -Not -BeNullOrEmpty
             $results | ForEach-Object {

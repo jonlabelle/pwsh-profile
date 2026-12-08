@@ -51,7 +51,7 @@ Describe 'Set-FileEncoding Integration Tests' -Tag 'Integration' {
         [System.IO.File]::WriteAllText($secondScript, 'Write-Host "second"', [System.Text.Encoding]::ASCII)
 
         $results = Get-ChildItem -Path $pipelineDir -Filter '*.ps1' |
-        Set-FileEncoding -Encoding UTF8BOM -PassThru
+            Set-FileEncoding -Encoding UTF8BOM -PassThru
 
         $results.Count | Should-Be 2
         ($results | Where-Object { $_.Success }).Count | Should-Be 2

@@ -300,7 +300,7 @@
                                         $getSizeParams['ProgressAction'] = 'SilentlyContinue'
                                     }
                                     $sizeResult = (Get-ChildItem @getSizeParams |
-                                        Measure-Object -Property Length -Sum -ErrorAction SilentlyContinue).Sum
+                                            Measure-Object -Property Length -Sum -ErrorAction SilentlyContinue).Sum
                                     $itemSize = [int64](if ($null -eq $sizeResult) { 0 } else { $sizeResult })
                                 }
                                 catch

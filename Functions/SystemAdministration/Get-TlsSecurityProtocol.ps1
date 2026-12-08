@@ -106,8 +106,8 @@ function Get-TlsSecurityProtocol
 
         $availableExplicitProtocols = @(
             $availableProtocols.Values |
-            Where-Object { $_.Name -ne 'SystemDefault' } |
-            Sort-Object -Property Strength
+                Where-Object { $_.Name -ne 'SystemDefault' } |
+                Sort-Object -Property Strength
         )
 
         if ($availableExplicitProtocols.Count -eq 0)
@@ -188,8 +188,8 @@ function Get-TlsSecurityProtocol
             $requestedDefinition = $protocolDefinitionsByName[$RequestedProtocol]
             $strongerProtocol = @(
                 $availableExplicitProtocols |
-                Where-Object { $_.Strength -gt $requestedDefinition.Strength } |
-                Select-Object -First 1
+                    Where-Object { $_.Strength -gt $requestedDefinition.Strength } |
+                    Select-Object -First 1
             )
 
             if ($strongerProtocol.Count -gt 0)
@@ -203,9 +203,9 @@ function Get-TlsSecurityProtocol
 
             $lowerProtocol = @(
                 $availableExplicitProtocols |
-                Where-Object { $_.Strength -lt $requestedDefinition.Strength } |
-                Sort-Object -Property Strength -Descending |
-                Select-Object -First 1
+                    Where-Object { $_.Strength -lt $requestedDefinition.Strength } |
+                    Sort-Object -Property Strength -Descending |
+                    Select-Object -First 1
             )
 
             if ($lowerProtocol.Count -gt 0)
@@ -224,7 +224,7 @@ function Get-TlsSecurityProtocol
         {
             $secureProtocols = @(
                 $availableExplicitProtocols |
-                Where-Object { $_.Strength -ge $securePreservationFloor }
+                    Where-Object { $_.Strength -ge $securePreservationFloor }
             )
 
             if ($secureProtocols.Count -gt 0)
@@ -241,8 +241,8 @@ function Get-TlsSecurityProtocol
 
             $strongestProtocol = @(
                 $availableExplicitProtocols |
-                Sort-Object -Property Strength -Descending |
-                Select-Object -First 1
+                    Sort-Object -Property Strength -Descending |
+                    Select-Object -First 1
             )
 
             return $strongestProtocol[0].Value
@@ -258,8 +258,8 @@ function Get-TlsSecurityProtocol
             $isCurrentSystemDefault = [Boolean]($systemDefaultInfo -and $currentProtocol -eq $systemDefaultInfo.Value)
             $availableProtocolNames = @(
                 $protocolDefinitions |
-                Where-Object { $availableProtocols.ContainsKey($_.Name) } |
-                ForEach-Object { $_.Name }
+                    Where-Object { $availableProtocols.ContainsKey($_.Name) } |
+                    ForEach-Object { $_.Name }
             )
 
             $result = [ordered]@{

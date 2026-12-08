@@ -142,7 +142,7 @@ Describe 'Remove-SymbolicLink Unit Tests' -Tag 'Unit', 'Utilities' {
             $nonExistentPath = Join-Path -Path $script:linkDir -ChildPath 'does-not-exist'
 
             { Remove-SymbolicLink -Path $nonExistentPath -ErrorAction Stop } |
-            Should-Throw '*not found*'
+                Should-Throw '*not found*'
         }
 
         It 'Should return error info in PassThru when path does not exist' {
@@ -163,7 +163,7 @@ Describe 'Remove-SymbolicLink Unit Tests' -Tag 'Unit', 'Utilities' {
             try
             {
                 { Remove-SymbolicLink -Path $regularFile -ErrorAction Stop } |
-                Should-Throw '*not a symbolic link*'
+                    Should-Throw '*not a symbolic link*'
             }
             finally
             {

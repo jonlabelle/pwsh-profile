@@ -465,10 +465,10 @@ function Test-PathIsSameOrChild
     $comparison = [System.StringComparison]::OrdinalIgnoreCase
 
     return $normalizedPath.Equals($normalizedBasePath, $comparison) -or
-        $normalizedPath.StartsWith(
-            $normalizedBasePath + [System.IO.Path]::DirectorySeparatorChar,
-            $comparison
-        )
+    $normalizedPath.StartsWith(
+        $normalizedBasePath + [System.IO.Path]::DirectorySeparatorChar,
+        $comparison
+    )
 }
 
 function Test-PathHasProtectedDescendant

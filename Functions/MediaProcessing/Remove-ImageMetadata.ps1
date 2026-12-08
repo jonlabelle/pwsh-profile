@@ -428,21 +428,21 @@ function Remove-ImageMetadata
         function Get-ImageMetadataLinuxPackageManagerHint
         {
             $aptCommand = Get-Command -Name 'apt' -CommandType Application -ErrorAction SilentlyContinue |
-            Select-Object -First 1
+                Select-Object -First 1
             if ($aptCommand)
             {
                 return 'apt'
             }
 
             $apkCommand = Get-Command -Name 'apk' -CommandType Application -ErrorAction SilentlyContinue |
-            Select-Object -First 1
+                Select-Object -First 1
             if ($apkCommand)
             {
                 return 'apk'
             }
 
             $brewCommand = Get-Command -Name 'brew' -CommandType Application -ErrorAction SilentlyContinue |
-            Select-Object -First 1
+                Select-Object -First 1
             if ($brewCommand)
             {
                 return 'brew'
@@ -583,7 +583,7 @@ function Remove-ImageMetadata
             if (-not $resolvedPath)
             {
                 $exifToolCommand = Get-Command -Name 'exiftool' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-                Select-Object -First 1
+                    Select-Object -First 1
 
                 if ($exifToolCommand)
                 {
@@ -666,12 +666,12 @@ function Remove-ImageMetadata
             if (-not $resolvedPath)
             {
                 $imageMagickCommand = Get-Command -Name 'magick' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-                Select-Object -First 1
+                    Select-Object -First 1
 
                 if (-not $imageMagickCommand -and -not $script:IsWindowsPlatform)
                 {
                     $imageMagickCommand = Get-Command -Name 'convert' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-                    Select-Object -First 1
+                        Select-Object -First 1
                 }
 
                 if ($imageMagickCommand)
@@ -1167,8 +1167,8 @@ function Remove-ImageMetadata
 
         $imageFilesToProcess = @(
             $imageFilesByPath.GetEnumerator() |
-            Sort-Object -Property Name |
-            ForEach-Object { $_.Value }
+                Sort-Object -Property Name |
+                ForEach-Object { $_.Value }
         )
 
         $outputPathCounts = @{}
@@ -1334,8 +1334,8 @@ function Remove-ImageMetadata
                         {
                             $removedMetadataTags = @(
                                 $beforeCleanup.Metadata.Keys |
-                                Where-Object { -not $afterCleanup.Metadata.Contains($_) } |
-                                Sort-Object
+                                    Where-Object { -not $afterCleanup.Metadata.Contains($_) } |
+                                    Sort-Object
                             )
                         }
                     }

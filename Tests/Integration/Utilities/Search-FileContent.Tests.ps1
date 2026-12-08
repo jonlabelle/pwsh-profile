@@ -228,15 +228,15 @@ camelCaseVariable = true
 
         It 'Should work with Where-Object in pipeline' {
             $results = Get-ChildItem $script:pipelineDir -File |
-            Where-Object { $_.Name -like 'file*' } |
-            Search-FileContent -Pattern 'MATCH' -Simple
+                Where-Object { $_.Name -like 'file*' } |
+                Search-FileContent -Pattern 'MATCH' -Simple
             $results.Count | Should-Be 5
         }
 
         It 'Should chain with other cmdlets' {
             $fileNames = Get-ChildItem $script:pipelineDir -Filter 'file*.txt' |
-            Search-FileContent -Pattern 'MATCH' -FilesOnly -Simple |
-            ForEach-Object { Split-Path $_.Path -Leaf }
+                Search-FileContent -Pattern 'MATCH' -FilesOnly -Simple |
+                ForEach-Object { Split-Path $_.Path -Leaf }
 
             $fileNames.Count | Should-Be 5
             $fileNames | Should-ContainCollection 'file1.txt'

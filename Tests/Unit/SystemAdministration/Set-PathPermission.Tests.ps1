@@ -90,8 +90,8 @@ Describe 'Set-PathPermission' {
         $missingPath = Join-Path -Path $script:TestDir -ChildPath 'does-not-exist.txt'
         $errors = @(
             @($script:RegularFile, $missingPath) |
-            Set-PathPermission -OwnerPermission Read -ErrorAction Continue 2>&1 |
-            Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }
+                Set-PathPermission -OwnerPermission Read -ErrorAction Continue 2>&1 |
+                Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }
         )
 
         $errors.Count | Should-BeGreaterThan 0
@@ -101,7 +101,7 @@ Describe 'Set-PathPermission' {
     It 'writes an error for non-filesystem providers' {
         $errors = @(
             Set-PathPermission -Path 'Variable:\PSVersionTable' -OwnerPermission Read -ErrorAction Continue 2>&1 |
-            Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }
+                Where-Object { $_ -is [System.Management.Automation.ErrorRecord] }
         )
 
         $errors.Count | Should-BeGreaterThan 0

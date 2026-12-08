@@ -182,10 +182,10 @@ function Start-KeepAlive
             )
 
             @(Get-Job -Name $Name -ErrorAction SilentlyContinue |
-                Sort-Object -Property @(
-                    @{ Expression = { if ($_.PSBeginTime) { $_.PSBeginTime } else { [DateTime]::MinValue } }; Descending = $true },
-                    @{ Expression = { $_.Id }; Descending = $true }
-                ))
+                    Sort-Object -Property @(
+                        @{ Expression = { if ($_.PSBeginTime) { $_.PSBeginTime } else { [DateTime]::MinValue } }; Descending = $true },
+                        @{ Expression = { $_.Id }; Descending = $true }
+                    ))
         }
 
         function Get-RelatedKeepAliveJob

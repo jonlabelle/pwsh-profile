@@ -185,7 +185,7 @@ function Invoke-Magika
             'Local'
             {
                 $magikaCommand = Get-Command -Name 'magika' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-                Select-Object -First 1
+                    Select-Object -First 1
                 if (-not $magikaCommand)
                 {
                     throw 'Magika is not installed or not available in PATH. Install Magika or use -Runtime Docker.'
@@ -203,7 +203,7 @@ function Invoke-Magika
             {
                 # Auto mode: prefer local Magika, otherwise fall back to Docker.
                 $magikaCommand = Get-Command -Name 'magika' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-                Select-Object -First 1
+                    Select-Object -First 1
 
                 if ($magikaCommand)
                 {

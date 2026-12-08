@@ -48,17 +48,17 @@ Describe 'Show-PlatformPackageManager' {
         $promptReader = & $script:NewPromptReader @('q')
 
         { Show-PlatformPackageManager -PackageManager brew -Interactive -PromptReader $promptReader } |
-        Should-Throw -ExceptionMessage "*Parameter -Interactive*package manager 'brew'*only supported by winget*"
+            Should-Throw -ExceptionMessage "*Parameter -Interactive*package manager 'brew'*only supported by winget*"
 
         { Show-PlatformPackageManager -PackageManager apt -UninstallPrevious -PromptReader $promptReader } |
-        Should-Throw -ExceptionMessage "*Parameter -UninstallPrevious*package manager 'apt'*only supported by winget*"
+            Should-Throw -ExceptionMessage "*Parameter -UninstallPrevious*package manager 'apt'*only supported by winget*"
     }
 
     It 'rejects NoSudo for managers that do not use sudo' {
         $promptReader = & $script:NewPromptReader @('q')
 
         { Show-PlatformPackageManager -PackageManager winget -NoSudo -PromptReader $promptReader } |
-        Should-Throw -ExceptionMessage "*Parameter -NoSudo*package manager 'winget'*only supported by apt and apk*"
+            Should-Throw -ExceptionMessage "*Parameter -NoSudo*package manager 'winget'*only supported by apt and apk*"
     }
 
     It 'routes installed package browsing through Show-InstalledPlatformPackage without extra prompts' {
@@ -563,7 +563,7 @@ Describe 'Show-PlatformPackageManager' {
         $result.Count | Should-Be 0
         $renderedText = @(
             $script:RenderedOutput |
-            ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' }
+                ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' }
         )
         $detailSeparator = @($renderedText | Where-Object { $_ -match '^-{40,}$' })[0]
         $detailTable = @($renderedText | Where-Object { $_ -match 'InstalledVersion' })[0]
@@ -571,282 +571,282 @@ Describe 'Show-PlatformPackageManager' {
         $detailTable | Should -Not -BeNullOrEmpty
         @(
             "$detailTable" -split "`r?`n" |
-            Where-Object { -not [String]::IsNullOrWhiteSpace($_) -and $_.Length -gt $detailSeparator.Length }
-        ) | Should-BeCollection -Count 0
-        $detailTable | Should-NotMatchString ([Regex]::Escape($script:FullFailureMessage))
-        Should-Invoke -CommandName Write-Host -ParameterFilter {
-            $Object -eq "  $script:FullFailureMessage"
-        } -Times 1
-    }
+                Where-Object { -not [String]::IsNullOrWhiteSpace($_) -and $_.Length -gt $detailSeparator.Length }
+            ) | Should-BeCollection -Count 0
+            $detailTable | Should-NotMatchString ([Regex]::Escape($script:FullFailureMessage))
+            Should-Invoke -CommandName Write-Host -ParameterFilter {
+                $Object -eq "  $script:FullFailureMessage"
+            } -Times 1
+        }
 
-    It 'shows a red status indicator when an operation has failures' {
-        Mock -CommandName Install-PlatformPackage -MockWith {
-            [PSCustomObject]@{
-                PackageManager = 'apt'
-                PackageManagerDisplayName = 'APT'
-                TotalMatched = 2
-                Selected = 2
-                NotSelected = 0
-                Installed = 1
-                Skipped = 0
-                Failed = 1
-                Results = @()
+        It 'shows a red status indicator when an operation has failures' {
+            Mock -CommandName Install-PlatformPackage -MockWith {
+                [PSCustomObject]@{
+                    PackageManager = 'apt'
+                    PackageManagerDisplayName = 'APT'
+                    TotalMatched = 2
+                    Selected = 2
+                    NotSelected = 0
+                    Installed = 1
+                    Skipped = 0
+                    Failed = 1
+                    Results = @()
+                }
             }
+            $promptReader = & $script:NewPromptReader @('2', 'git', 'q')
+
+            $result = @(Show-PlatformPackageManager -PackageManager apt -NoSudo -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Installed: 1' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Failed: 1' } -Times 1
+            $escapeCharacter = [String][Char]27
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[91m" } -Times 1
         }
-        $promptReader = & $script:NewPromptReader @('2', 'git', 'q')
 
-        $result = @(Show-PlatformPackageManager -PackageManager apt -NoSudo -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Installed: 1' } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Failed: 1' } -Times 1
-        $escapeCharacter = [String][Char]27
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[91m" } -Times 1
-    }
-
-    It 'shows a yellow status indicator when packages were skipped but none failed' {
-        Mock -CommandName Install-PlatformPackage -MockWith {
-            [PSCustomObject]@{
-                PackageManager = 'apt'
-                PackageManagerDisplayName = 'APT'
-                TotalMatched = 3
-                Selected = 3
-                NotSelected = 0
-                Installed = 2
-                Skipped = 1
-                Failed = 0
-                Results = @()
+        It 'shows a yellow status indicator when packages were skipped but none failed' {
+            Mock -CommandName Install-PlatformPackage -MockWith {
+                [PSCustomObject]@{
+                    PackageManager = 'apt'
+                    PackageManagerDisplayName = 'APT'
+                    TotalMatched = 3
+                    Selected = 3
+                    NotSelected = 0
+                    Installed = 2
+                    Skipped = 1
+                    Failed = 0
+                    Results = @()
+                }
             }
+            $promptReader = & $script:NewPromptReader @('2', 'git', 'q')
+
+            $result = @(Show-PlatformPackageManager -PackageManager apt -NoSudo -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Installed: 2' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Skipped: 1' } -Times 1
+            $escapeCharacter = [String][Char]27
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[33m" } -Times 1
         }
-        $promptReader = & $script:NewPromptReader @('2', 'git', 'q')
 
-        $result = @(Show-PlatformPackageManager -PackageManager apt -NoSudo -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Installed: 2' } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Skipped: 1' } -Times 1
-        $escapeCharacter = [String][Char]27
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[33m" } -Times 1
-    }
-
-    It 'does not show a status indicator for dependency lookups' {
-        $runner = & $script:NewPackageCommandRunner @{
-            'brew deps --direct --formula git' = Get-TestCommandResponse -Output @('gettext')
-        }
-        Mock -CommandName Show-InstalledPlatformPackage -MockWith {
-            [PSCustomObject]@{ Name = 'git'; Id = 'git'; Type = 'Formula' }
-        }
-        $promptReader = & $script:NewPromptReader @('5', '1', 'n', 'q')
-
-        $result = @(Show-PlatformPackageManager -PackageManager brew -CommandRunner $runner -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Show-InstalledPlatformPackage -ParameterFilter {
-            $PackageManager -eq 'brew' -and
-            $PassThru -and
-            $PickerMode -eq 'Dependency' -and
-            $ReturnToPlatformPackageManagerOnBackKey
-        } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Installed:|Upgraded:|Removed:' } -Times 0 -Exactly
-    }
-
-    It 'returns directly to the menu without a result screen when a search query is cancelled' {
-        $promptReader = & $script:NewPromptReader @('2', '', 'q')
-
-        $result = @(Show-PlatformPackageManager -PackageManager apt -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Install packages' } -Times 0 -Exactly
-    }
-
-    It 'returns directly to the menu without a result screen when no packages are selected in the picker' {
-        Mock -CommandName Install-PlatformPackage -MockWith {
-            [PSCustomObject]@{
-                PackageManager = 'apt'
-                PackageManagerDisplayName = 'APT'
-                TotalMatched = 5
-                Selected = 0
-                NotSelected = 5
-                Installed = 0
-                Skipped = 0
-                Failed = 0
-                Results = @()
+        It 'does not show a status indicator for dependency lookups' {
+            $runner = & $script:NewPackageCommandRunner @{
+                'brew deps --direct --formula git' = Get-TestCommandResponse -Output @('gettext')
             }
-        }
-        $promptReader = & $script:NewPromptReader @('2', 'git', 'q')
-
-        $result = @(Show-PlatformPackageManager -PackageManager apt -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Install-PlatformPackage -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Install packages' } -Times 0 -Exactly
-    }
-
-    It 'shows a notification in the menu when search returns no matches' {
-        Mock -CommandName Install-PlatformPackage -MockWith {
-            [PSCustomObject]@{
-                PackageManager = 'winget'
-                PackageManagerDisplayName = 'Windows Package Manager'
-                TotalMatched = 0
-                Selected = 0
-                NotSelected = 0
-                Installed = 0
-                Skipped = 0
-                Failed = 0
-                Results = @()
+            Mock -CommandName Show-InstalledPlatformPackage -MockWith {
+                [PSCustomObject]@{ Name = 'git'; Id = 'git'; Type = 'Formula' }
             }
+            $promptReader = & $script:NewPromptReader @('5', '1', 'n', 'q')
+
+            $result = @(Show-PlatformPackageManager -PackageManager brew -CommandRunner $runner -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Show-InstalledPlatformPackage -ParameterFilter {
+                $PackageManager -eq 'brew' -and
+                $PassThru -and
+                $PickerMode -eq 'Dependency' -and
+                $ReturnToPlatformPackageManagerOnBackKey
+            } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Installed:|Upgraded:|Removed:' } -Times 0 -Exactly
         }
-        $promptReader = & $script:NewPromptReader @('2', 'codeql', 'q')
 
-        $result = @(Show-PlatformPackageManager -PackageManager winget -PromptReader $promptReader)
+        It 'returns directly to the menu without a result screen when a search query is cancelled' {
+            $promptReader = & $script:NewPromptReader @('2', '', 'q')
 
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Install-PlatformPackage -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No packages matched the requested search query*' } -Times 1
-    }
+            $result = @(Show-PlatformPackageManager -PackageManager apt -PromptReader $promptReader)
 
-    It 'shows a notification in the menu when winget search returns no registry matches' {
-        $runner = & $script:NewPackageCommandRunner @{
-            'winget search codeql --accept-source-agreements --output json' = Get-TestCommandResponse -ExitCode 1 -Output @('Unrecognized argument: --output')
-            'winget search codeql --accept-source-agreements' = Get-TestCommandResponse -ExitCode 1 -Output @('No package found matching input criteria.')
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Install packages' } -Times 0 -Exactly
         }
-        $promptReader = & $script:NewPromptReader @('2', 'codeql', 'q')
 
-        $result = @(Show-PlatformPackageManager -PackageManager winget -CommandRunner $runner -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No packages matched the requested search query*' } -Times 1
-    }
-
-    It 'shows a notification in the menu when no packages are available for upgrade' {
-        Mock -CommandName Upgrade-PlatformPackage -MockWith {
-            [PSCustomObject]@{
-                PackageManager = 'brew'
-                PackageManagerDisplayName = 'Homebrew'
-                TotalAvailable = 0
-                Selected = 0
-                NotSelected = 0
-                Upgraded = 0
-                Failed = 0
-                Skipped = 0
-                Results = @()
+        It 'returns directly to the menu without a result screen when no packages are selected in the picker' {
+            Mock -CommandName Install-PlatformPackage -MockWith {
+                [PSCustomObject]@{
+                    PackageManager = 'apt'
+                    PackageManagerDisplayName = 'APT'
+                    TotalMatched = 5
+                    Selected = 0
+                    NotSelected = 5
+                    Installed = 0
+                    Skipped = 0
+                    Failed = 0
+                    Results = @()
+                }
             }
+            $promptReader = & $script:NewPromptReader @('2', 'git', 'q')
+
+            $result = @(Show-PlatformPackageManager -PackageManager apt -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Install-PlatformPackage -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Install packages' } -Times 0 -Exactly
         }
-        $promptReader = & $script:NewPromptReader @('1', 'q')
 
-        $result = @(Show-PlatformPackageManager -PackageManager brew -SkipRefresh -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Upgrade-PlatformPackage -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No packages are currently available for upgrade*' } -Times 1
-    }
-
-    It 'shows a notification in the menu when no installed packages matched for removal' {
-        Mock -CommandName Remove-PlatformPackage -MockWith {
-            [PSCustomObject]@{
-                PackageManager = 'brew'
-                PackageManagerDisplayName = 'Homebrew'
-                TotalMatched = 0
-                Selected = 0
-                NotSelected = 0
-                Removed = 0
-                Failed = 0
-                Skipped = 0
-                Results = @()
+        It 'shows a notification in the menu when search returns no matches' {
+            Mock -CommandName Install-PlatformPackage -MockWith {
+                [PSCustomObject]@{
+                    PackageManager = 'winget'
+                    PackageManagerDisplayName = 'Windows Package Manager'
+                    TotalMatched = 0
+                    Selected = 0
+                    NotSelected = 0
+                    Installed = 0
+                    Skipped = 0
+                    Failed = 0
+                    Results = @()
+                }
             }
-        }
-        $promptReader = & $script:NewPromptReader @('4', 'q')
+            $promptReader = & $script:NewPromptReader @('2', 'codeql', 'q')
 
-        $result = @(
-            & {
-                $ConfirmPreference = 'None'
-                Show-PlatformPackageManager -PackageManager brew -PromptReader $promptReader
+            $result = @(Show-PlatformPackageManager -PackageManager winget -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Install-PlatformPackage -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No packages matched the requested search query*' } -Times 1
+        }
+
+        It 'shows a notification in the menu when winget search returns no registry matches' {
+            $runner = & $script:NewPackageCommandRunner @{
+                'winget search codeql --accept-source-agreements --output json' = Get-TestCommandResponse -ExitCode 1 -Output @('Unrecognized argument: --output')
+                'winget search codeql --accept-source-agreements' = Get-TestCommandResponse -ExitCode 1 -Output @('No package found matching input criteria.')
             }
-        )
+            $promptReader = & $script:NewPromptReader @('2', 'codeql', 'q')
 
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Remove-PlatformPackage -ParameterFilter {
-            $PackageManager -eq 'brew' -and
-            $ReturnToPlatformPackageManagerOnBackKey
-        } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No installed packages matched the requested filters*' } -Times 1
-    }
+            $result = @(Show-PlatformPackageManager -PackageManager winget -CommandRunner $runner -PromptReader $promptReader)
 
-    It 'does not show a notification when no packages are selected in the picker but packages are available' {
-        Mock -CommandName Upgrade-PlatformPackage -MockWith {
-            [PSCustomObject]@{
-                PackageManager = 'brew'
-                PackageManagerDisplayName = 'Homebrew'
-                TotalAvailable = 3
-                Selected = 0
-                NotSelected = 3
-                Upgraded = 0
-                Failed = 0
-                Skipped = 0
-                Results = @()
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No packages matched the requested search query*' } -Times 1
+        }
+
+        It 'shows a notification in the menu when no packages are available for upgrade' {
+            Mock -CommandName Upgrade-PlatformPackage -MockWith {
+                [PSCustomObject]@{
+                    PackageManager = 'brew'
+                    PackageManagerDisplayName = 'Homebrew'
+                    TotalAvailable = 0
+                    Selected = 0
+                    NotSelected = 0
+                    Upgraded = 0
+                    Failed = 0
+                    Skipped = 0
+                    Results = @()
+                }
             }
+            $promptReader = & $script:NewPromptReader @('1', 'q')
+
+            $result = @(Show-PlatformPackageManager -PackageManager brew -SkipRefresh -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Upgrade-PlatformPackage -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No packages are currently available for upgrade*' } -Times 1
         }
-        $promptReader = & $script:NewPromptReader @('1', 'q')
 
-        $result = @(Show-PlatformPackageManager -PackageManager brew -SkipRefresh -PromptReader $promptReader)
+        It 'shows a notification in the menu when no installed packages matched for removal' {
+            Mock -CommandName Remove-PlatformPackage -MockWith {
+                [PSCustomObject]@{
+                    PackageManager = 'brew'
+                    PackageManagerDisplayName = 'Homebrew'
+                    TotalMatched = 0
+                    Selected = 0
+                    NotSelected = 0
+                    Removed = 0
+                    Failed = 0
+                    Skipped = 0
+                    Results = @()
+                }
+            }
+            $promptReader = & $script:NewPromptReader @('4', 'q')
 
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No packages*' } -Times 0 -Exactly
+            $result = @(
+                & {
+                    $ConfirmPreference = 'None'
+                    Show-PlatformPackageManager -PackageManager brew -PromptReader $promptReader
+                }
+            )
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Remove-PlatformPackage -ParameterFilter {
+                $PackageManager -eq 'brew' -and
+                $ReturnToPlatformPackageManagerOnBackKey
+            } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No installed packages matched the requested filters*' } -Times 1
+        }
+
+        It 'does not show a notification when no packages are selected in the picker but packages are available' {
+            Mock -CommandName Upgrade-PlatformPackage -MockWith {
+                [PSCustomObject]@{
+                    PackageManager = 'brew'
+                    PackageManagerDisplayName = 'Homebrew'
+                    TotalAvailable = 3
+                    Selected = 0
+                    NotSelected = 3
+                    Upgraded = 0
+                    Failed = 0
+                    Skipped = 0
+                    Results = @()
+                }
+            }
+            $promptReader = & $script:NewPromptReader @('1', 'q')
+
+            $result = @(Show-PlatformPackageManager -PackageManager brew -SkipRefresh -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No packages*' } -Times 0 -Exactly
+        }
+
+        It 'shows dependency records from the manager' {
+            $runner = & $script:NewPackageCommandRunner @{
+                'brew deps --direct --formula git' = Get-TestCommandResponse -Output @('gettext')
+            }
+            Mock -CommandName Show-InstalledPlatformPackage -MockWith {
+                [PSCustomObject]@{ Name = 'git'; Id = 'git'; Type = 'Formula' }
+            }
+            $promptReader = & $script:NewPromptReader @('5', '1', 'n', 'q')
+
+            $result = @(Show-PlatformPackageManager -PackageManager brew -CommandRunner $runner -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*Relationship*' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*git -> gettext*' } -Times 1
+        }
+
+        It 'explains that winget reverse dependency lookup is unavailable' {
+            Mock -CommandName Show-InstalledPlatformPackage -MockWith {
+                [PSCustomObject]@{ Name = 'Git'; Id = 'Git.Git'; Type = '' }
+            }
+            $promptReader = & $script:NewPromptReader @('5', '2', 'n', 'q')
+
+            $result = @(Show-PlatformPackageManager -PackageManager winget -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*winget does not expose reverse dependency metadata*' } -Times 1
+        }
+
+        It 'rejects partial Both dependency lookup for winget' {
+            Mock -CommandName Show-InstalledPlatformPackage -MockWith {
+                [PSCustomObject]@{ Name = 'Git'; Id = 'Git.Git'; Type = '' }
+            }
+            $promptReader = & $script:NewPromptReader @('5', '3', 'n', 'q')
+
+            $result = @(Show-PlatformPackageManager -PackageManager winget -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like "*Direction 'Both' is not supported by winget*Choose DependsOn*" } -Times 1
+        }
+
+        It 'keeps action results on a dedicated screen until the next action is chosen' {
+            $runner = & $script:NewPackageCommandRunner @{
+                'brew deps --direct --formula git' = Get-TestCommandResponse -Output @('gettext')
+            }
+            Mock -CommandName Show-InstalledPlatformPackage -MockWith {
+                [PSCustomObject]@{ Name = 'git'; Id = 'git'; Type = 'Formula' }
+            }
+            $promptReader = & $script:NewPromptReader @('5', '1', 'n', 'q')
+
+            $result = @(Show-PlatformPackageManager -PackageManager brew -CommandRunner $runner -PromptReader $promptReader)
+
+            $result.Count | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Platform Package Manager' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Show Package Dependencies' } -Times 1
+        }
     }
-
-    It 'shows dependency records from the manager' {
-        $runner = & $script:NewPackageCommandRunner @{
-            'brew deps --direct --formula git' = Get-TestCommandResponse -Output @('gettext')
-        }
-        Mock -CommandName Show-InstalledPlatformPackage -MockWith {
-            [PSCustomObject]@{ Name = 'git'; Id = 'git'; Type = 'Formula' }
-        }
-        $promptReader = & $script:NewPromptReader @('5', '1', 'n', 'q')
-
-        $result = @(Show-PlatformPackageManager -PackageManager brew -CommandRunner $runner -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*Relationship*' } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*git -> gettext*' } -Times 1
-    }
-
-    It 'explains that winget reverse dependency lookup is unavailable' {
-        Mock -CommandName Show-InstalledPlatformPackage -MockWith {
-            [PSCustomObject]@{ Name = 'Git'; Id = 'Git.Git'; Type = '' }
-        }
-        $promptReader = & $script:NewPromptReader @('5', '2', 'n', 'q')
-
-        $result = @(Show-PlatformPackageManager -PackageManager winget -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*winget does not expose reverse dependency metadata*' } -Times 1
-    }
-
-    It 'rejects partial Both dependency lookup for winget' {
-        Mock -CommandName Show-InstalledPlatformPackage -MockWith {
-            [PSCustomObject]@{ Name = 'Git'; Id = 'Git.Git'; Type = '' }
-        }
-        $promptReader = & $script:NewPromptReader @('5', '3', 'n', 'q')
-
-        $result = @(Show-PlatformPackageManager -PackageManager winget -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like "*Direction 'Both' is not supported by winget*Choose DependsOn*" } -Times 1
-    }
-
-    It 'keeps action results on a dedicated screen until the next action is chosen' {
-        $runner = & $script:NewPackageCommandRunner @{
-            'brew deps --direct --formula git' = Get-TestCommandResponse -Output @('gettext')
-        }
-        Mock -CommandName Show-InstalledPlatformPackage -MockWith {
-            [PSCustomObject]@{ Name = 'git'; Id = 'git'; Type = 'Formula' }
-        }
-        $promptReader = & $script:NewPromptReader @('5', '1', 'n', 'q')
-
-        $result = @(Show-PlatformPackageManager -PackageManager brew -CommandRunner $runner -PromptReader $promptReader)
-
-        $result.Count | Should-Be 0
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Platform Package Manager' } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Show Package Dependencies' } -Times 1
-    }
-}

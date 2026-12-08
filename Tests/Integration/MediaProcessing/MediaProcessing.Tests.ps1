@@ -1,5 +1,5 @@
 $script:ExifToolCommand = Get-Command 'exiftool' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-Select-Object -First 1
+    Select-Object -First 1
 $script:HasExifTool = $null -ne $script:ExifToolCommand
 $script:HasImageMagick = $null -ne (Get-Command 'magick' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue)
 
@@ -147,7 +147,7 @@ Describe 'MediaProcessing Functions Integration' -Tag 'Integration' {
             [System.IO.File]::WriteAllBytes($sampleImage, $sampleGifBytes)
 
             $exifToolCommand = Get-Command 'exiftool' -CommandType Application, ExternalScript -ErrorAction Stop |
-            Select-Object -First 1
+                Select-Object -First 1
             $exifToolPath = $exifToolCommand.Path
             $global:LASTEXITCODE = 0
             $metadataWriteOutput = @(& $exifToolPath -overwrite_original '-Comment=Private integration comment' $sampleImage 2>&1)

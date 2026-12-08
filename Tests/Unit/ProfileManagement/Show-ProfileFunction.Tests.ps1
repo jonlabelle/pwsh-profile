@@ -364,8 +364,8 @@ Describe 'Show-ProfileFunction' {
             $output = $script:ThemeHostOutput -join [Environment]::NewLine
             $ansiCodes = @(
                 [Regex]::Matches($output, "$([Char]27)\[(?<Code>[0-9;]+)m") |
-                ForEach-Object { $_.Groups['Code'].Value } |
-                Sort-Object -Unique
+                    ForEach-Object { $_.Groups['Code'].Value } |
+                    Sort-Object -Unique
             )
 
             $ansiCodes | Should-ContainCollection '38;5;37'

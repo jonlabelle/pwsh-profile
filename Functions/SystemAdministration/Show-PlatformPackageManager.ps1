@@ -1027,7 +1027,7 @@
             }
 
             return $null -ne (Get-Command -Name $Name -CommandType Application -ErrorAction SilentlyContinue |
-                Select-Object -First 1)
+                    Select-Object -First 1)
         }
 
         function Get-PlatformPackageManagerDetectedName
@@ -1314,32 +1314,32 @@
             # All records are operation summaries: only show when something was actually selected
             $maxSelected = @(
                 $Result.Records |
-                Where-Object { $null -ne $_ -and $_.PSObject.Properties['Selected'] } |
-                ForEach-Object { [Int32]$_.Selected }
-            ) | Measure-Object -Maximum
+                    Where-Object { $null -ne $_ -and $_.PSObject.Properties['Selected'] } |
+                    ForEach-Object { [Int32]$_.Selected }
+                ) | Measure-Object -Maximum
 
-            return ($null -ne $maxSelected.Maximum -and [Int32]$maxSelected.Maximum -gt 0)
-        }
+                return ($null -ne $maxSelected.Maximum -and [Int32]$maxSelected.Maximum -gt 0)
+            }
 
-        function Get-PlatformPackageManagerOperationStatusIndicator
-        {
-            param(
-                [Parameter()]
-                [Object[]]$Records = @()
-            )
+            function Get-PlatformPackageManagerOperationStatusIndicator
+            {
+                param(
+                    [Parameter()]
+                    [Object[]]$Records = @()
+                )
 
-            $summaryRecord = @(
-                $Records |
-                Where-Object {
-                    $null -ne $_ -and
-                    $_.PSObject.Properties['Results'] -and
-                    (
-                        $_.PSObject.Properties['Installed'] -or
-                        $_.PSObject.Properties['Upgraded'] -or
-                        $_.PSObject.Properties['Removed']
-                    )
-                } |
-                Select-Object -First 1
+                $summaryRecord = @(
+                    $Records |
+                        Where-Object {
+                            $null -ne $_ -and
+                            $_.PSObject.Properties['Results'] -and
+                            (
+                                $_.PSObject.Properties['Installed'] -or
+                                $_.PSObject.Properties['Upgraded'] -or
+                                $_.PSObject.Properties['Removed']
+                            )
+                        } |
+                        Select-Object -First 1
             )
 
             if ($summaryRecord.Count -eq 0)
@@ -1819,339 +1819,339 @@
 
             $summaryRecord = @(
                 $Result.Records |
-                Where-Object { $null -ne $_ -and $_.PSObject.Properties['Selected'] }
-            ) | Select-Object -First 1
+                    Where-Object { $null -ne $_ -and $_.PSObject.Properties['Selected'] }
+                ) | Select-Object -First 1
 
-            if ($null -eq $summaryRecord)
-            {
+                if ($null -eq $summaryRecord)
+                {
+                    return ''
+                }
+
+                # Nothing available to upgrade
+                if ($summaryRecord.PSObject.Properties['TotalAvailable'] -and [Int32]$summaryRecord.TotalAvailable -eq 0)
+                {
+                    return 'No packages are currently available for upgrade.'
+                }
+
+                # Nothing matched for removal
+                if ($summaryRecord.PSObject.Properties['TotalMatched'] -and [Int32]$summaryRecord.TotalMatched -eq 0 -and $summaryRecord.PSObject.Properties['Removed'])
+                {
+                    return 'No installed packages matched the requested filters.'
+                }
+
+                # Nothing matched for search
+                if ($summaryRecord.PSObject.Properties['TotalMatched'] -and [Int32]$summaryRecord.TotalMatched -eq 0 -and $summaryRecord.PSObject.Properties['Installed'])
+                {
+                    return 'No packages matched the requested search query.'
+                }
+
+                # User dismissed the picker without selecting — intentional, no notification needed
                 return ''
             }
 
-            # Nothing available to upgrade
-            if ($summaryRecord.PSObject.Properties['TotalAvailable'] -and [Int32]$summaryRecord.TotalAvailable -eq 0)
+            function Get-PlatformPackageManagerMenuOptions
             {
-                return 'No packages are currently available for upgrade.'
+                @(
+                    [PSCustomObject]@{
+                        Choice = '1'
+                        Symbol = [String][Char]0x2191
+                        Workflow = 'Upgrade packages'
+                        Purpose = 'Review or upgrade outdated packages'
+                    }
+                    [PSCustomObject]@{
+                        Choice = '2'
+                        Symbol = '+'
+                        Workflow = 'Install packages'
+                        Purpose = 'Search and optionally install packages'
+                    }
+                    [PSCustomObject]@{
+                        Choice = '3'
+                        Symbol = [String][Char]0x25A6
+                        Workflow = 'Show installed packages'
+                        Purpose = 'Show installed packages on the system'
+                    }
+                    [PSCustomObject]@{
+                        Choice = '4'
+                        Symbol = [String][Char]0x2212
+                        Workflow = 'Remove packages'
+                        Purpose = 'Remove installed packages'
+                    }
+                    [PSCustomObject]@{
+                        Choice = '5'
+                        Symbol = [String][Char]0x25C7
+                        Workflow = 'Show package dependencies'
+                        Purpose = 'Show package dependency relationships'
+                    }
+                    [PSCustomObject]@{
+                        Choice = '6'
+                        Symbol = [String][Char]0x2193
+                        Workflow = 'Export packages'
+                        Purpose = 'Export installed packages to JSON or CSV'
+                    }
+                    [PSCustomObject]@{
+                        Choice = 'Q'
+                        Symbol = [String][Char]0x00D7
+                        Workflow = 'Quit'
+                        Purpose = 'Exit the package manager'
+                    }
+                )
             }
 
-            # Nothing matched for removal
-            if ($summaryRecord.PSObject.Properties['TotalMatched'] -and [Int32]$summaryRecord.TotalMatched -eq 0 -and $summaryRecord.PSObject.Properties['Removed'])
+            function Write-PlatformPackageManagerMenu
             {
-                return 'No installed packages matched the requested filters.'
-            }
+                param(
+                    [Parameter()]
+                    [Object[]]$Options = @(Get-PlatformPackageManagerMenuOptions),
 
-            # Nothing matched for search
-            if ($summaryRecord.PSObject.Properties['TotalMatched'] -and [Int32]$summaryRecord.TotalMatched -eq 0 -and $summaryRecord.PSObject.Properties['Installed'])
-            {
-                return 'No packages matched the requested search query.'
-            }
+                    [Parameter()]
+                    [Int32]$SelectedIndex = -1,
 
-            # User dismissed the picker without selecting — intentional, no notification needed
-            return ''
-        }
+                    [Parameter()]
+                    [String]$Notification = '',
 
-        function Get-PlatformPackageManagerMenuOptions
-        {
-            @(
-                [PSCustomObject]@{
-                    Choice = '1'
-                    Symbol = [String][Char]0x2191
-                    Workflow = 'Upgrade packages'
-                    Purpose = 'Review or upgrade outdated packages'
-                }
-                [PSCustomObject]@{
-                    Choice = '2'
-                    Symbol = '+'
-                    Workflow = 'Install packages'
-                    Purpose = 'Search and optionally install packages'
-                }
-                [PSCustomObject]@{
-                    Choice = '3'
-                    Symbol = [String][Char]0x25A6
-                    Workflow = 'Show installed packages'
-                    Purpose = 'Show installed packages on the system'
-                }
-                [PSCustomObject]@{
-                    Choice = '4'
-                    Symbol = [String][Char]0x2212
-                    Workflow = 'Remove packages'
-                    Purpose = 'Remove installed packages'
-                }
-                [PSCustomObject]@{
-                    Choice = '5'
-                    Symbol = [String][Char]0x25C7
-                    Workflow = 'Show package dependencies'
-                    Purpose = 'Show package dependency relationships'
-                }
-                [PSCustomObject]@{
-                    Choice = '6'
-                    Symbol = [String][Char]0x2193
-                    Workflow = 'Export packages'
-                    Purpose = 'Export installed packages to JSON or CSV'
-                }
-                [PSCustomObject]@{
-                    Choice = 'Q'
-                    Symbol = [String][Char]0x00D7
-                    Workflow = 'Quit'
-                    Purpose = 'Exit the package manager'
-                }
-            )
-        }
+                    [Parameter()]
+                    [String]$NotificationColor = 'DarkYellow'
+                )
 
-        function Write-PlatformPackageManagerMenu
-        {
-            param(
-                [Parameter()]
-                [Object[]]$Options = @(Get-PlatformPackageManagerMenuOptions),
-
-                [Parameter()]
-                [Int32]$SelectedIndex = -1,
-
-                [Parameter()]
-                [String]$Notification = '',
-
-                [Parameter()]
-                [String]$NotificationColor = 'DarkYellow'
-            )
-
-            Clear-Host
-            Write-PlatformPackageManagerHeader -Title 'Platform Package Manager' -Subtitle 'Cross-platform package management tools'
-            Write-PlatformPackageManagerPanelBorder -Position Top -Title 'PACKAGE MANAGEMENT'
-            Write-PlatformPackageManagerPanelLine
-            $workflowColumnWidth = [Math]::Max(20, (@($Options | ForEach-Object { [String]$_.Workflow }) | Measure-Object -Maximum -Property Length).Maximum)
-            for ($i = 0; $i -lt $Options.Count; $i++)
-            {
-                if ($Options[$i].Choice -eq 'Q')
+                Clear-Host
+                Write-PlatformPackageManagerHeader -Title 'Platform Package Manager' -Subtitle 'Cross-platform package management tools'
+                Write-PlatformPackageManagerPanelBorder -Position Top -Title 'PACKAGE MANAGEMENT'
+                Write-PlatformPackageManagerPanelLine
+                $workflowColumnWidth = [Math]::Max(20, (@($Options | ForEach-Object { [String]$_.Workflow }) | Measure-Object -Maximum -Property Length).Maximum)
+                for ($i = 0; $i -lt $Options.Count; $i++)
                 {
-                    Write-PlatformPackageManagerPanelLine
+                    if ($Options[$i].Choice -eq 'Q')
+                    {
+                        Write-PlatformPackageManagerPanelLine
+                    }
+
+                    $marker = if ($i -eq $SelectedIndex) { $packageThemeCursor } else { ' ' }
+                    $accentColor = if ($i -eq $SelectedIndex) { 'Cyan' } else { 'DarkGray' }
+                    $workflowColor = if ($i -eq $SelectedIndex) { 'Cyan' } else { 'White' }
+                    Write-PlatformPackageManagerPanelLine -Segment @(
+                        [PSCustomObject]@{ Text = ('{0,-2} ' -f $marker); Color = $accentColor }
+                        [PSCustomObject]@{ Text = ('{0,-4} ' -f "[$($Options[$i].Choice)]"); Color = $accentColor }
+                        [PSCustomObject]@{ Text = ('{0,-2} ' -f $Options[$i].Symbol); Color = $accentColor }
+                        [PSCustomObject]@{ Text = ("{0,-$workflowColumnWidth}     " -f $Options[$i].Workflow); Color = $workflowColor }
+                        [PSCustomObject]@{ Text = $Options[$i].Purpose; Color = 'DarkGray' }
+                    )
+                }
+                Write-PlatformPackageManagerPanelBorder -Position Bottom
+
+                Write-PackageThemeText ''
+                if (-not [String]::IsNullOrWhiteSpace($Notification))
+                {
+                    Write-PlatformPackageManagerPanelBorder -Position Top -Title 'Notice'
+                    Write-PlatformPackageManagerPanelLine -Segment @(
+                        [PSCustomObject]@{ Text = $Notification; Color = $NotificationColor }
+                    )
+                    Write-PlatformPackageManagerPanelBorder -Position Bottom
+                    Write-PackageThemeText ''
                 }
 
-                $marker = if ($i -eq $SelectedIndex) { $packageThemeCursor } else { ' ' }
-                $accentColor = if ($i -eq $SelectedIndex) { 'Cyan' } else { 'DarkGray' }
-                $workflowColor = if ($i -eq $SelectedIndex) { 'Cyan' } else { 'White' }
-                Write-PlatformPackageManagerPanelLine -Segment @(
-                    [PSCustomObject]@{ Text = ('{0,-2} ' -f $marker); Color = $accentColor }
-                    [PSCustomObject]@{ Text = ('{0,-4} ' -f "[$($Options[$i].Choice)]"); Color = $accentColor }
-                    [PSCustomObject]@{ Text = ('{0,-2} ' -f $Options[$i].Symbol); Color = $accentColor }
-                    [PSCustomObject]@{ Text = ("{0,-$workflowColumnWidth}     " -f $Options[$i].Workflow); Color = $workflowColor }
-                    [PSCustomObject]@{ Text = $Options[$i].Purpose; Color = 'DarkGray' }
-                )
-            }
-            Write-PlatformPackageManagerPanelBorder -Position Bottom
-
-            Write-PackageThemeText ''
-            if (-not [String]::IsNullOrWhiteSpace($Notification))
-            {
-                Write-PlatformPackageManagerPanelBorder -Position Top -Title 'Notice'
-                Write-PlatformPackageManagerPanelLine -Segment @(
-                    [PSCustomObject]@{ Text = $Notification; Color = $NotificationColor }
-                )
-                Write-PlatformPackageManagerPanelBorder -Position Bottom
-                Write-PackageThemeText ''
+                if ($SelectedIndex -ge 0)
+                {
+                    Write-PlatformPackageManagerPanelBorder -Position Top -Title 'Controls'
+                    Write-PlatformPackageManagerPanelLine -Segment @(
+                        [PSCustomObject]@{ Text = "$packageThemeKeyboard  "; Color = 'Cyan' }
+                        [PSCustomObject]@{ Text = 'Up/Down choose  '; Color = 'DarkGray' }
+                        [PSCustomObject]@{ Text = 'Enter run  '; Color = 'White' }
+                        [PSCustomObject]@{ Text = '1-6/Q jump  ?: help'; Color = 'DarkGray' }
+                    )
+                    Write-PlatformPackageManagerPanelBorder -Position Bottom
+                    Write-PackageThemeText ''
+                }
             }
 
-            if ($SelectedIndex -ge 0)
+            function Read-PlatformPackageManagerMenuChoice
             {
-                Write-PlatformPackageManagerPanelBorder -Position Top -Title 'Controls'
-                Write-PlatformPackageManagerPanelLine -Segment @(
-                    [PSCustomObject]@{ Text = "$packageThemeKeyboard  "; Color = 'Cyan' }
-                    [PSCustomObject]@{ Text = 'Up/Down choose  '; Color = 'DarkGray' }
-                    [PSCustomObject]@{ Text = 'Enter run  '; Color = 'White' }
-                    [PSCustomObject]@{ Text = '1-6/Q jump  ?: help'; Color = 'DarkGray' }
+                param(
+                    [Parameter()]
+                    [String]$Notification = '',
+
+                    [Parameter()]
+                    [String]$NotificationColor = 'DarkYellow'
                 )
-                Write-PlatformPackageManagerPanelBorder -Position Bottom
-                Write-PackageThemeText ''
-            }
-        }
 
-        function Read-PlatformPackageManagerMenuChoice
-        {
-            param(
-                [Parameter()]
-                [String]$Notification = '',
+                $options = @(Get-PlatformPackageManagerMenuOptions)
+                if ($PromptReader -and -not $KeyReader)
+                {
+                    while ($true)
+                    {
+                        Write-PlatformPackageManagerMenu -Options $options -Notification $Notification -NotificationColor $NotificationColor
+                        $promptChoice = (Read-PlatformPackageManagerInput -Prompt 'Select an action (? for help)').Trim()
+                        if ($promptChoice -eq '?')
+                        {
+                            Show-PlatformPackageManagerHelp -Topic Menu
+                            continue
+                        }
 
-                [Parameter()]
-                [String]$NotificationColor = 'DarkYellow'
-            )
+                        return $promptChoice
+                    }
+                }
 
-            $options = @(Get-PlatformPackageManagerMenuOptions)
-            if ($PromptReader -and -not $KeyReader)
-            {
+                $selectedIndex = 0
                 while ($true)
                 {
-                    Write-PlatformPackageManagerMenu -Options $options -Notification $Notification -NotificationColor $NotificationColor
-                    $promptChoice = (Read-PlatformPackageManagerInput -Prompt 'Select an action (? for help)').Trim()
-                    if ($promptChoice -eq '?')
+                    Write-PlatformPackageManagerMenu -Options $options -SelectedIndex $selectedIndex -Notification $Notification -NotificationColor $NotificationColor
+                    $key = Read-PlatformPackageManagerKey
+                    if (Test-PlatformPackageManagerCancelKey -KeyInfo $key)
+                    {
+                        return 'q'
+                    }
+
+                    if (Test-PlatformPackageManagerHelpKey -KeyInfo $key)
                     {
                         Show-PlatformPackageManagerHelp -Topic Menu
                         continue
                     }
 
-                    return $promptChoice
-                }
-            }
-
-            $selectedIndex = 0
-            while ($true)
-            {
-                Write-PlatformPackageManagerMenu -Options $options -SelectedIndex $selectedIndex -Notification $Notification -NotificationColor $NotificationColor
-                $key = Read-PlatformPackageManagerKey
-                if (Test-PlatformPackageManagerCancelKey -KeyInfo $key)
-                {
-                    return 'q'
-                }
-
-                if (Test-PlatformPackageManagerHelpKey -KeyInfo $key)
-                {
-                    Show-PlatformPackageManagerHelp -Topic Menu
-                    continue
-                }
-
-                switch ($key.Key)
-                {
-                    'UpArrow'
+                    switch ($key.Key)
                     {
-                        if ($selectedIndex -le 0)
+                        'UpArrow'
                         {
-                            $selectedIndex = $options.Count - 1
+                            if ($selectedIndex -le 0)
+                            {
+                                $selectedIndex = $options.Count - 1
+                            }
+                            else
+                            {
+                                $selectedIndex--
+                            }
                         }
-                        else
+                        'DownArrow'
                         {
-                            $selectedIndex--
+                            if ($selectedIndex -ge ($options.Count - 1))
+                            {
+                                $selectedIndex = 0
+                            }
+                            else
+                            {
+                                $selectedIndex++
+                            }
                         }
-                    }
-                    'DownArrow'
-                    {
-                        if ($selectedIndex -ge ($options.Count - 1))
+                        'Home'
                         {
                             $selectedIndex = 0
                         }
-                        else
+                        'End'
                         {
-                            $selectedIndex++
+                            $selectedIndex = $options.Count - 1
                         }
-                    }
-                    'Home'
-                    {
-                        $selectedIndex = 0
-                    }
-                    'End'
-                    {
-                        $selectedIndex = $options.Count - 1
-                    }
-                    'Enter'
-                    {
-                        return $options[$selectedIndex].Choice
-                    }
-                    default
-                    {
-                        $keyChar = "$($key.KeyChar)".Trim()
-                        if ([String]::IsNullOrWhiteSpace($keyChar))
+                        'Enter'
                         {
-                            continue
+                            return $options[$selectedIndex].Choice
                         }
+                        default
+                        {
+                            $keyChar = "$($key.KeyChar)".Trim()
+                            if ([String]::IsNullOrWhiteSpace($keyChar))
+                            {
+                                continue
+                            }
 
-                        $matchingOption = @($options | Where-Object { $_.Choice -eq $keyChar.ToUpperInvariant() } | Select-Object -First 1)
-                        if ($matchingOption.Count -gt 0)
-                        {
-                            return $matchingOption[0].Choice
-                        }
+                            $matchingOption = @($options | Where-Object { $_.Choice -eq $keyChar.ToUpperInvariant() } | Select-Object -First 1)
+                            if ($matchingOption.Count -gt 0)
+                            {
+                                return $matchingOption[0].Choice
+                            }
 
-                        switch ($keyChar.ToLowerInvariant())
-                        {
-                            'b' { return '3' }
-                            'e' { return '6' }
-                            's' { return '2' }
-                            'i' { return '3' }
-                            'p' { return '3' }
-                            'u' { return '1' }
-                            'r' { return '4' }
-                            'd' { return '5' }
+                            switch ($keyChar.ToLowerInvariant())
+                            {
+                                'b' { return '3' }
+                                'e' { return '6' }
+                                's' { return '2' }
+                                'i' { return '3' }
+                                'p' { return '3' }
+                                'u' { return '1' }
+                                'r' { return '4' }
+                                'd' { return '5' }
+                            }
                         }
                     }
                 }
             }
-        }
 
-        function Invoke-PlatformPackageManagerAction
-        {
-            param(
-                [Parameter(Mandatory)]
-                [ValidateNotNullOrEmpty()]
-                [String]$Choice
-            )
-
-            switch ($Choice.Trim().ToLowerInvariant())
+            function Invoke-PlatformPackageManagerAction
             {
-                { $_ -in @('1', 'upgrade', 'update') } { Invoke-PlatformPackageManagerUpgrade; break }
-                { $_ -in @('2', 'search', 'find', 'install') } { Invoke-PlatformPackageManagerSearch; break }
-                { $_ -in @('3', 'installed', 'browse') } { Invoke-PlatformPackageManagerInstalledBrowser; break }
-                { $_ -in @('4', 'remove', 'uninstall') } { Invoke-PlatformPackageManagerRemoval; break }
-                { $_ -in @('5', 'deps', 'dependencies', 'dependency') } { Invoke-PlatformPackageManagerDependencyView; break }
-                { $_ -in @('6', 'export') } { Invoke-PlatformPackageManagerExport; break }
-                default { Get-PlatformPackageManagerActionResult -Title 'Platform Package Manager' -Message 'Choose 1-6 or Q.' }
+                param(
+                    [Parameter(Mandatory)]
+                    [ValidateNotNullOrEmpty()]
+                    [String]$Choice
+                )
+
+                switch ($Choice.Trim().ToLowerInvariant())
+                {
+                    { $_ -in @('1', 'upgrade', 'update') } { Invoke-PlatformPackageManagerUpgrade; break }
+                    { $_ -in @('2', 'search', 'find', 'install') } { Invoke-PlatformPackageManagerSearch; break }
+                    { $_ -in @('3', 'installed', 'browse') } { Invoke-PlatformPackageManagerInstalledBrowser; break }
+                    { $_ -in @('4', 'remove', 'uninstall') } { Invoke-PlatformPackageManagerRemoval; break }
+                    { $_ -in @('5', 'deps', 'dependencies', 'dependency') } { Invoke-PlatformPackageManagerDependencyView; break }
+                    { $_ -in @('6', 'export') } { Invoke-PlatformPackageManagerExport; break }
+                    default { Get-PlatformPackageManagerActionResult -Title 'Platform Package Manager' -Message 'Choose 1-6 or Q.' }
+                }
             }
+
         }
 
-    }
-
-    process
-    {
-        Assert-PlatformPackageManagerParameterSupport -ManagerName (Get-PlatformPackageManagerDetectedName)
-        $notification = ''
-        $notificationColor = 'DarkYellow'
-
-        while ($true)
+        process
         {
-            $choice = Read-PlatformPackageManagerMenuChoice -Notification $notification -NotificationColor $notificationColor
+            Assert-PlatformPackageManagerParameterSupport -ManagerName (Get-PlatformPackageManagerDetectedName)
             $notification = ''
             $notificationColor = 'DarkYellow'
 
-            if ($choice.ToLowerInvariant() -in @('q', 'quit', 'exit'))
+            while ($true)
             {
-                return
-            }
+                $choice = Read-PlatformPackageManagerMenuChoice -Notification $notification -NotificationColor $notificationColor
+                $notification = ''
+                $notificationColor = 'DarkYellow'
 
-            if ([String]::IsNullOrWhiteSpace($choice))
-            {
-                continue
-            }
-
-            $actionResult = Invoke-PlatformPackageManagerAction -Choice $choice
-            if ($null -eq $actionResult)
-            {
-                continue
-            }
-
-            if (Test-PlatformPackageManagerShouldShowResultScreen -Result $actionResult)
-            {
-                $nextAction = Show-PlatformPackageManagerResultScreen -Result $actionResult
-                if ($nextAction.Command -eq 'Quit')
+                if ($choice.ToLowerInvariant() -in @('q', 'quit', 'exit'))
                 {
                     return
                 }
-            }
-            else
-            {
-                $notification = Get-PlatformPackageManagerAutoReturnNotification -Result $actionResult
-                if (-not [String]::IsNullOrWhiteSpace($actionResult.Notification))
+
+                if ([String]::IsNullOrWhiteSpace($choice))
                 {
-                    $notificationColor = $actionResult.NotificationColor
+                    continue
+                }
+
+                $actionResult = Invoke-PlatformPackageManagerAction -Choice $choice
+                if ($null -eq $actionResult)
+                {
+                    continue
+                }
+
+                if (Test-PlatformPackageManagerShouldShowResultScreen -Result $actionResult)
+                {
+                    $nextAction = Show-PlatformPackageManagerResultScreen -Result $actionResult
+                    if ($nextAction.Command -eq 'Quit')
+                    {
+                        return
+                    }
+                }
+                else
+                {
+                    $notification = Get-PlatformPackageManagerAutoReturnNotification -Result $actionResult
+                    if (-not [String]::IsNullOrWhiteSpace($actionResult.Notification))
+                    {
+                        $notificationColor = $actionResult.NotificationColor
+                    }
                 }
             }
         }
     }
-}
 
-# Create 'ppm' alias only if it doesn't already exist
-if (-not (Get-Alias -Name 'ppm' -ErrorAction SilentlyContinue))
-{
-    try
+    # Create 'ppm' alias only if it doesn't already exist
+    if (-not (Get-Alias -Name 'ppm' -ErrorAction SilentlyContinue))
     {
-        Write-Verbose "Creating 'ppm' alias for Show-PlatformPackageManager"
-        Set-Alias -Name 'ppm' -Value 'Show-PlatformPackageManager' -Force -ErrorAction Stop
+        try
+        {
+            Write-Verbose "Creating 'ppm' alias for Show-PlatformPackageManager"
+            Set-Alias -Name 'ppm' -Value 'Show-PlatformPackageManager' -Force -ErrorAction Stop
+        }
+        catch
+        {
+            Write-Warning "Show-PlatformPackageManager: Could not create 'ppm' alias: $($_.Exception.Message)"
+        }
     }
-    catch
-    {
-        Write-Warning "Show-PlatformPackageManager: Could not create 'ppm' alias: $($_.Exception.Message)"
-    }
-}

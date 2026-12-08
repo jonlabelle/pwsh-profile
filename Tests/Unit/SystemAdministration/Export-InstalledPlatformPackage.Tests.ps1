@@ -107,7 +107,7 @@ Describe 'Export-InstalledPlatformPackage' {
         $exportPath = Join-Path -Path $TestDrive -ChildPath 'no-source-match.json'
 
         { Export-InstalledPlatformPackage -Package $package -Path $exportPath -FilterSource 'homebrew/cask' } |
-        Should-Throw "*No packages matched FilterSource 'homebrew/cask'*"
+            Should-Throw "*No packages matched FilterSource 'homebrew/cask'*"
         Test-Path -LiteralPath $exportPath | Should-BeFalse
     }
 
@@ -131,7 +131,7 @@ Describe 'Export-InstalledPlatformPackage' {
         $sourcePrefix = ($packages[0].Source -split "'")[0]
         $line = 'Export-InstalledPlatformPackage -Package $packages -Path out.json -FilterSource {0}' -f $sourcePrefix
 
-        $completions = @((TabExpansion2 -InputScript $line -CursorColumn $line.Length).CompletionMatches)
+        $completions = @((TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches)
 
         $completions.Count | Should-Be 1
         $completions[0].CompletionText | Should-Be "'team''s apps'"
@@ -230,8 +230,8 @@ Describe 'Export-InstalledPlatformPackage' {
         $ansiPattern = [Regex]::Escape($escapeCharacter) + '\[[0-9;]*m'
         $codes = @(
             $script:ThemeOutput |
-            ForEach-Object { [Regex]::Matches($_, $ansiPattern).Value } |
-            Sort-Object -Unique
+                ForEach-Object { [Regex]::Matches($_, $ansiPattern).Value } |
+                Sort-Object -Unique
         )
         $plainOutput = @($script:ThemeOutput | ForEach-Object { $_ -replace $ansiPattern, '' })
 
@@ -361,7 +361,7 @@ Describe 'Export-InstalledPlatformPackage' {
         $exportPath = Join-Path -Path $TestDrive -ChildPath 'winget-both.json'
 
         { Export-InstalledPlatformPackage -Package $package -Path $exportPath -DependencyMode Both } |
-        Should-Throw -ExceptionMessage "*Value 'Both' for parameter -DependencyMode*package manager 'winget'*supports only 'None' and 'DependsOn'*"
+            Should-Throw -ExceptionMessage "*Value 'Both' for parameter -DependencyMode*package manager 'winget'*supports only 'None' and 'DependsOn'*"
 
         Test-Path -LiteralPath $exportPath | Should-BeFalsy
     }
@@ -392,7 +392,7 @@ Describe 'Export-InstalledPlatformPackage' {
         $exportPath = Join-Path -Path $TestDrive -ChildPath 'empty.json'
 
         { Export-InstalledPlatformPackage -Package @() -Path $exportPath } |
-        Should-Throw -ExceptionMessage '*No packages are available for the current scope*'
+            Should-Throw -ExceptionMessage '*No packages are available for the current scope*'
     }
 
     It 'throws when format cannot be inferred from the export path extension' {
@@ -412,7 +412,7 @@ Describe 'Export-InstalledPlatformPackage' {
         $exportPath = Join-Path -Path $TestDrive -ChildPath 'packages'
 
         { Export-InstalledPlatformPackage -Package $package -Path $exportPath } |
-        Should-Throw -ExceptionMessage '*Export format could not be inferred*'
+            Should-Throw -ExceptionMessage '*Export format could not be inferred*'
     }
 
     It 'uses explicit Format override when path extension is ambiguous' {
@@ -478,7 +478,7 @@ Describe 'Export-InstalledPlatformPackage' {
         }
 
         { Export-InstalledPlatformPackage -Package $package -Path $TestDrive } |
-        Should-Throw -ExceptionMessage '*points to a directory*'
+            Should-Throw -ExceptionMessage '*points to a directory*'
     }
 
     It 'throws when the parent directory does not exist' {
@@ -498,6 +498,6 @@ Describe 'Export-InstalledPlatformPackage' {
         $exportPath = Join-Path -Path (Join-Path -Path $TestDrive -ChildPath 'nonexistent-dir') -ChildPath 'packages.json'
 
         { Export-InstalledPlatformPackage -Package $package -Path $exportPath } |
-        Should-Throw -ExceptionMessage '*Export directory does not exist*'
+            Should-Throw -ExceptionMessage '*Export directory does not exist*'
     }
 }

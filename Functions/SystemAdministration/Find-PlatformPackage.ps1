@@ -268,8 +268,8 @@ function Find-PlatformPackage
             }
 
             $items = @($Value) |
-            Where-Object { $null -ne $_ -and -not [String]::IsNullOrWhiteSpace("$($_)") } |
-            ForEach-Object { "$($_)".Trim() }
+                Where-Object { $null -ne $_ -and -not [String]::IsNullOrWhiteSpace("$($_)") } |
+                ForEach-Object { "$($_)".Trim() }
 
             return ($items -join ', ')
         }
@@ -395,7 +395,7 @@ function Find-PlatformPackage
             }
 
             return $null -ne (Get-Command -Name $Name -CommandType Application -ErrorAction SilentlyContinue |
-                Select-Object -First 1)
+                    Select-Object -First 1)
         }
 
         function Get-LinuxDistributionInfo
@@ -754,9 +754,9 @@ function Find-PlatformPackage
             )
 
             $values = @($Package.Id, $Package.Name) |
-            Where-Object { -not [String]::IsNullOrWhiteSpace("$_") } |
-            ForEach-Object { "$_".Trim() } |
-            Select-Object -Unique
+                Where-Object { -not [String]::IsNullOrWhiteSpace("$_") } |
+                ForEach-Object { "$_".Trim() } |
+                Select-Object -Unique
 
             foreach ($value in $values)
             {
@@ -1469,22 +1469,22 @@ function Find-PlatformPackage
             }
 
             $formulaNames = @($Packages |
-                Where-Object {
-                    $_.Type -eq 'Formula' -and
-                    -not [String]::IsNullOrWhiteSpace($_.Name) -and
-                    [String]::IsNullOrWhiteSpace($_.Description)
-                } |
-                ForEach-Object { $_.Name } |
-                Select-Object -Unique)
+                    Where-Object {
+                        $_.Type -eq 'Formula' -and
+                        -not [String]::IsNullOrWhiteSpace($_.Name) -and
+                        [String]::IsNullOrWhiteSpace($_.Description)
+                    } |
+                    ForEach-Object { $_.Name } |
+                    Select-Object -Unique)
 
             $caskNames = @($Packages |
-                Where-Object {
-                    $_.Type -eq 'Cask' -and
-                    -not [String]::IsNullOrWhiteSpace($_.Name) -and
-                    [String]::IsNullOrWhiteSpace($_.Description)
-                } |
-                ForEach-Object { $_.Name } |
-                Select-Object -Unique)
+                    Where-Object {
+                        $_.Type -eq 'Cask' -and
+                        -not [String]::IsNullOrWhiteSpace($_.Name) -and
+                        [String]::IsNullOrWhiteSpace($_.Description)
+                    } |
+                    ForEach-Object { $_.Name } |
+                    Select-Object -Unique)
 
             $descriptionLookup = @{}
 
@@ -2132,9 +2132,9 @@ function Find-PlatformPackage
 
                 $measuredMaximum = @(
                     $Values |
-                    Where-Object { $null -ne $_ } |
-                    ForEach-Object { "$_".Length } |
-                    Measure-Object -Maximum
+                        Where-Object { $null -ne $_ } |
+                        ForEach-Object { "$_".Length } |
+                        Measure-Object -Maximum
                 )[0].Maximum
 
                 if ($null -eq $measuredMaximum)
@@ -2924,15 +2924,15 @@ function Find-PlatformPackage
                         ''
                     }
                     $isCurrentWingetDescriptionPending =
-                        $null -ne $currentPackage -and
-                        -not [String]::IsNullOrWhiteSpace($pendingWingetDescriptionLookupKey) -and
-                        $pendingWingetDescriptionLookupKey -eq $currentPackageLookupKey
+                    $null -ne $currentPackage -and
+                    -not [String]::IsNullOrWhiteSpace($pendingWingetDescriptionLookupKey) -and
+                    $pendingWingetDescriptionLookupKey -eq $currentPackageLookupKey
                     $canResolveCurrentWingetDescription =
-                        $null -ne $currentPackage -and
-                        $currentPackage.PackageManager -eq 'winget' -and
-                        [String]::IsNullOrWhiteSpace($currentPackage.Description) -and
-                        -not [String]::IsNullOrWhiteSpace($currentPackageLookupKey) -and
-                        -not $wingetDescriptionAttempted.ContainsKey($currentPackageLookupKey)
+                    $null -ne $currentPackage -and
+                    $currentPackage.PackageManager -eq 'winget' -and
+                    [String]::IsNullOrWhiteSpace($currentPackage.Description) -and
+                    -not [String]::IsNullOrWhiteSpace($currentPackageLookupKey) -and
+                    -not $wingetDescriptionAttempted.ContainsKey($currentPackageLookupKey)
                     $currentDescription = if ($null -eq $currentPackage -or [String]::IsNullOrWhiteSpace($currentPackage.Description))
                     {
                         if ($isCurrentWingetDescriptionPending)
@@ -3134,10 +3134,10 @@ function Find-PlatformPackage
                         try
                         {
                             $resolvedDescription = Get-WingetPackageDescription -Manager ([PSCustomObject]@{
-                                Name = $currentPackage.PackageManager
-                                DisplayName = $currentPackage.PackageManagerDisplayName
-                                Command = $currentPackage.PackageManager
-                            }) -Package $currentPackage
+                                    Name = $currentPackage.PackageManager
+                                    DisplayName = $currentPackage.PackageManagerDisplayName
+                                    Command = $currentPackage.PackageManager
+                                }) -Package $currentPackage
                         }
                         finally
                         {

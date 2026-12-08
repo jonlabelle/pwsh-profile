@@ -209,7 +209,7 @@ Describe 'Remove-PlatformPackage' {
             }
 
             { Remove-PlatformPackage -PackageManager brew -All -CommandRunner $runner -Confirm:$false } |
-            Should-Throw -ExceptionMessage '*without an include filter*'
+                Should-Throw -ExceptionMessage '*without an include filter*'
         }
 
         It 'warns about installed Homebrew dependents before removing with -All' {
@@ -344,8 +344,8 @@ Describe 'Remove-PlatformPackage' {
             ($script:Invocations | Where-Object { $_.Key -eq 'brew uninstall git' }).StreamOutput | Should-BeTruthy
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*CONTROLS*' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "Keys: Space select  P purge/zap  Enter remove  D deps  V details  A toggle all  F: [all]" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "Nav: Home/End/PgUp/PgDn  ?: help  Q/Esc/Ctrl+C cancel" } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  P purge/zap  Enter remove  D deps  V details  A toggle all  F: [all]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Nav: Home/End/PgUp/PgDn  ?: help  Q/Esc/Ctrl+C cancel' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "1-1 of 1 visible  $([char]0x00B7)  1 total  $([char]0x00B7)  0 selected" } -Times 1
             $escapeCharacter = [String][Char]27
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[38;5;37m" } -Times 1
@@ -420,7 +420,7 @@ Describe 'Remove-PlatformPackage' {
 
             $result.Selected | Should-Be 0
             $result.Removed | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "Keys: Space select  P purge/zap  Enter remove  D deps  V details  A toggle all  F: [all]" } -Times 3
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  P purge/zap  Enter remove  D deps  V details  A toggle all  F: [all]' } -Times 3
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*Backspace/Delete: menu' } -Times 0 -Exactly
             @($script:Invocations | Where-Object { $_.Key -eq 'brew uninstall git' }).Count | Should-Be 0
         }
@@ -445,7 +445,7 @@ Describe 'Remove-PlatformPackage' {
 
             $result.Selected | Should-Be 0
             $result.Removed | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "Keys: Space select  P purge/zap  Enter remove  D deps  V details  A toggle all  F: [all]" } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  P purge/zap  Enter remove  D deps  V details  A toggle all  F: [all]' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Nav: Home/End/PgUp/PgDn  ?: help  Q/Esc/Ctrl+C cancel  Backspace/Delete: menu' } -Times 1
             @($script:Invocations | Where-Object { $_.Key -eq 'brew uninstall git' }).Count | Should-Be 0
         }
@@ -581,7 +581,7 @@ Describe 'Remove-PlatformPackage' {
 
             $result.Selected | Should-Be 0
             $result.Removed | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "Keys: Space select  P purge/zap  Enter remove  D deps  V details  A toggle all  F: [all]" } -Times 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  P purge/zap  Enter remove  D deps  V details  A toggle all  F: [all]' } -Times 2
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'PACKAGE RELATIONSHIPS / HOMEBREW' } -Times 2
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Press B/Backspace/Delete/LeftArrow to return to the package list.' } -Times 2
         }
@@ -767,11 +767,11 @@ Describe 'Remove-PlatformPackage' {
 
             $tableLines = @(
                 $script:HostOutput |
-                ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' } |
-                Where-Object {
-                    $_ -match '^\s+Sel\s+Purge\s+' -or
-                    $_ -match '^[> ] \[[ x]\] \[[ p]\]\s+'
-                }
+                    ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' } |
+                    Where-Object {
+                        $_ -match '^\s+Sel\s+Purge\s+' -or
+                        $_ -match '^[> ] \[[ x]\] \[[ p]\]\s+'
+                    }
             )
 
             $tableLines.Count | Should-BeGreaterThan 1

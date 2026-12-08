@@ -67,9 +67,9 @@ function Get-PlatformPackageSourceCompletion
 
     $prefix = $WordToComplete.TrimStart("'", '"')
     @($sources | Where-Object { -not [String]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique) |
-    Where-Object { $_.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) } |
-    ForEach-Object {
-        $quoted = "'" + $_.Replace("'", "''") + "'"
-        [System.Management.Automation.CompletionResult]::new($quoted, $_, 'ParameterValue', $_)
-    }
+        Where-Object { $_.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase) } |
+        ForEach-Object {
+            $quoted = "'" + $_.Replace("'", "''") + "'"
+            [System.Management.Automation.CompletionResult]::new($quoted, $_, 'ParameterValue', $_)
+        }
 }

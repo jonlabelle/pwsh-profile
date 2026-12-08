@@ -226,7 +226,7 @@ function Invoke-BfgRepoCleaner
             'Local'
             {
                 $bfgCommand = Get-Command -Name 'bfg' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-                Select-Object -First 1
+                    Select-Object -First 1
                 if (-not $bfgCommand)
                 {
                     throw 'BFG Repo-Cleaner is not installed or not available in PATH. Install BFG or use -Runtime Docker.'
@@ -244,7 +244,7 @@ function Invoke-BfgRepoCleaner
             {
                 # Auto mode: prefer local BFG, otherwise fall back to Docker.
                 $bfgCommand = Get-Command -Name 'bfg' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-                Select-Object -First 1
+                    Select-Object -First 1
                 if ($bfgCommand)
                 {
                     Write-Verbose "Runtime mode: Auto (using local BFG at: $($bfgCommand.Source))"

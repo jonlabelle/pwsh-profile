@@ -164,7 +164,7 @@ Describe 'Base64 Encoding Integration Tests' -Tag 'Integration' {
             # Use Unicode escape sequences for PowerShell 5.1 compatibility
             $unicodeStrings = @(
                 "Hello $([char]0x4e16)$([char]0x754c)"  # Hello 世界
-                "Привет мир"
+                'Привет мир'
                 "$([char]0x645)$([char]0x631)$([char]0x62d)$([char]0x628)$([char]0x627) $([char]0x628)$([char]0x627)$([char]0x644)$([char]0x639)$([char]0x627)$([char]0x644)$([char]0x645)"  # مرحبا بالعالم
                 "$([char]::ConvertFromUtf32(0x1F600))$([char]::ConvertFromUtf32(0x1F30D))$([char]::ConvertFromUtf32(0x1F389))"  # 😀🌍🎉
             )

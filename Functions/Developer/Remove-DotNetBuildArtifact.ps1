@@ -254,7 +254,7 @@ function Remove-DotNetBuildArtifact
                                         $getSizeParams['ProgressAction'] = 'SilentlyContinue'
                                     }
                                     $folderSize = (Get-ChildItem @getSizeParams |
-                                        Measure-Object -Property Length -Sum -ErrorAction SilentlyContinue).Sum
+                                            Measure-Object -Property Length -Sum -ErrorAction SilentlyContinue).Sum
                                     if ($null -eq $folderSize) { $folderSize = 0 }
                                 }
                                 catch

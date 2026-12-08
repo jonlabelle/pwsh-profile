@@ -733,8 +733,8 @@ function Test-DnsPropagation
 
                     $allAddresses = [System.Net.Dns]::GetHostAddresses($Name)
                     $sysRecords = @($allAddresses |
-                        Where-Object { $_.AddressFamily -eq $addressFamily } |
-                        ForEach-Object { $_.ToString() })
+                            Where-Object { $_.AddressFamily -eq $addressFamily } |
+                            ForEach-Object { $_.ToString() })
 
                     $sysStatus = if ($sysRecords.Count -gt 0) { 'Resolved' } else { 'NoRecords' }
                 }

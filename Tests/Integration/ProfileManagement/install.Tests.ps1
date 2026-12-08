@@ -187,7 +187,8 @@ Describe 'install.ps1 integration tests' {
                 $modulesRoot = Join-Path -Path $profileRoot -ChildPath 'Modules'
 
                 # Simulate Windows locking semantics for a loaded PSReadLine file in a synced profile path.
-                function Copy-Item {
+                function Copy-Item
+                {
                     [Diagnostics.CodeAnalysis.SuppressMessageAttribute('PSAvoidOverwritingBuiltInCmdlets', '')]
                     [CmdletBinding(DefaultParameterSetName = 'Path')]
                     param(

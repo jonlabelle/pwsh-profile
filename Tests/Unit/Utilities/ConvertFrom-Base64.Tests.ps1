@@ -170,18 +170,18 @@ Describe 'ConvertFrom-Base64' -Tag 'Unit' {
     Context 'Error Handling' {
         It 'Should throw error for invalid Base64 string' {
             { ConvertFrom-Base64 -InputObject 'Invalid!@#$' -ErrorAction Stop } |
-            Should-Throw
+                Should-Throw
         }
 
         It 'Should throw error for malformed Base64' {
             # Test with string that has invalid length (not multiple of 4 after padding)
             { ConvertFrom-Base64 -InputObject 'A' -ErrorAction Stop } |
-            Should-Throw
+                Should-Throw
         }
 
         It 'Should handle decoding errors gracefully' {
             { ConvertFrom-Base64 -InputObject '!!!Invalid!!!' -ErrorAction Stop } |
-            Should-Throw
+                Should-Throw
         }
     }
 

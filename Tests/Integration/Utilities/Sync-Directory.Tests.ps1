@@ -331,7 +331,7 @@ Describe 'Sync-Directory Integration Tests' -Tag 'Integration' {
             $Dest = Join-Path -Path $script:TestRoot -ChildPath 'error-dest'
 
             { Sync-Directory -Source $NonExistent -Destination $Dest -ErrorAction Stop } |
-            Should-Throw '*does not exist*'
+                Should-Throw '*does not exist*'
         }
     }
 }

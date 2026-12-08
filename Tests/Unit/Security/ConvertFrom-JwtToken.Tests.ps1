@@ -20,7 +20,8 @@ BeforeAll {
     # Load the function
     . "$PSScriptRoot/../../../Functions/Security/ConvertFrom-JwtToken.ps1"
 
-    function Get-TestJwtToken {
+    function Get-TestJwtToken
+    {
         param(
             [Parameter(Mandatory)]
             [Object]$Header,
@@ -31,7 +32,8 @@ BeforeAll {
             [String]$Signature = 'sig'
         )
 
-        function ConvertTo-Base64Url {
+        function ConvertTo-Base64Url
+        {
             param([Parameter(Mandatory)][String]$Value)
 
             $bytes = [System.Text.Encoding]::UTF8.GetBytes($Value)
@@ -345,8 +347,8 @@ Describe 'ConvertFrom-JwtToken Unit Tests' {
             $output = $script:ThemeHostOutput -join [Environment]::NewLine
             $ansiCodes = @(
                 [Regex]::Matches($output, "$([Char]27)\[(?<Code>[0-9;]+)m") |
-                ForEach-Object { $_.Groups['Code'].Value } |
-                Sort-Object -Unique
+                    ForEach-Object { $_.Groups['Code'].Value } |
+                    Sort-Object -Unique
             )
 
             $ansiCodes | Should-ContainCollection '38;5;37'

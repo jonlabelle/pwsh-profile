@@ -258,7 +258,7 @@ Describe 'Search-DelimitedFile' {
             $path = Initialize-DelimitedTestFile -Name 'explicit-comma.tsv' -Content "Connection`tName`tData`nA`tWest`t1"
 
             { Search-DelimitedFile -Path $path -Delimiter ',' -Criteria @{ Name = @('West') } -ErrorAction Stop } |
-            Should-Throw "*Available columns: Connection`tName`tData*"
+                Should-Throw "*Available columns: Connection`tName`tData*"
         }
 
         It 'parses a file as CSV when InputFormat CSV is specified' {
@@ -283,14 +283,14 @@ Describe 'Search-DelimitedFile' {
             $path = Initialize-DelimitedTestFile -Name 'events.tsv' -Content "Id`tLevel`tMessage`n1`tError`tTimed out"
 
             { Search-DelimitedFile -Path $path -InputFormat CSV -Criteria @{ Level = '^Error$' } -ErrorAction Stop } |
-            Should-Throw "*Available columns: Id`tLevel`tMessage*"
+                Should-Throw "*Available columns: Id`tLevel`tMessage*"
         }
 
         It 'rejects Delimiter with every explicit InputFormat' {
             foreach ($inputFormat in 'CSV', 'TSV')
             {
                 { Search-DelimitedFile -Path $script:csvPath -InputFormat $inputFormat -Delimiter ',' -Criteria @{ Name = '^Alice$' } } |
-                Should-Throw "*Delimiter cannot be combined with InputFormat '$inputFormat'*"
+                    Should-Throw "*Delimiter cannot be combined with InputFormat '$inputFormat'*"
             }
         }
 
@@ -331,7 +331,7 @@ Describe 'Search-DelimitedFile' {
             $tsvPath = Initialize-DelimitedTestFile -Name 'header-only.tsv' -Content "Name`tStatus"
 
             { Search-DelimitedFile -Path $tsvPath -Criteria @{ Missing = 'value' } -ErrorAction Stop } |
-            Should-Throw "*Column 'Missing' was not found*"
+                Should-Throw "*Column 'Missing' was not found*"
         }
 
         It 'supports an arbitrary delimiter character' {
@@ -999,34 +999,34 @@ Alice,Active,"one,two"
             $outputPath = Join-Path -Path $TestDrive -ChildPath 'matches.txt'
 
             { Search-DelimitedFile -Path $script:csvPath -Criteria @{ Name = '^Alice$' } -OutputPath $outputPath } |
-            Should-Throw '*must use a .csv, .tsv, or .json extension*'
+                Should-Throw '*must use a .csv, .tsv, or .json extension*'
         }
 
         It 'rejects UseQuotes without OutputPath' {
             { Search-DelimitedFile -Path $script:csvPath -Criteria @{ Name = '^Alice$' } -UseQuotes Never } |
-            Should-Throw '*requires OutputPath*'
+                Should-Throw '*requires OutputPath*'
         }
 
         It 'rejects OutputFileNameSuffix without OutputPath' {
             { Search-DelimitedFile -Path $script:csvPath -Criteria @{ Name = '^Alice$' } -OutputFileNameSuffix '-matches' } |
-            Should-Throw '*requires OutputPath*'
+                Should-Throw '*requires OutputPath*'
         }
 
         It 'rejects an output file name suffix that contains a path separator' {
             $outputPath = Join-Path -Path $TestDrive -ChildPath 'matches.csv'
 
             { Search-DelimitedFile -Path $script:csvPath -Criteria @{ Name = '^Alice$' } -OutputPath $outputPath -OutputFileNameSuffix 'nested/name' } |
-            Should-Throw '*cannot contain path separator*'
+                Should-Throw '*cannot contain path separator*'
         }
 
         It 'rejects OutputBySourceFile without OutputPath' {
             { Search-DelimitedFile -Path $script:csvPath -Criteria @{ Name = '^Alice$' } -OutputBySourceFile } |
-            Should-Throw '*requires OutputPath*'
+                Should-Throw '*requires OutputPath*'
         }
 
         It 'rejects NoEmptyOutputFiles without OutputPath' {
             { Search-DelimitedFile -Path $script:csvPath -Criteria @{ Name = '^Alice$' } -NoEmptyOutputFiles } |
-            Should-Throw '*requires OutputPath*'
+                Should-Throw '*requires OutputPath*'
         }
 
         It 'rejects OutputBySourceFile when OutputPath is an existing file' {
@@ -1034,14 +1034,14 @@ Alice,Active,"one,two"
             Set-Content -LiteralPath $outputPath -Value 'existing file' -Encoding UTF8
 
             { Search-DelimitedFile -Path $script:csvPath -Criteria @{ Name = '^Alice$' } -OutputPath $outputPath -OutputBySourceFile } |
-            Should-Throw '*must identify a directory*'
+                Should-Throw '*must identify a directory*'
         }
 
         It 'rejects UseQuotes with JSON output' {
             $outputPath = Join-Path -Path $TestDrive -ChildPath 'matches.json'
 
             { Search-DelimitedFile -Path $script:csvPath -Criteria @{ Name = '^Alice$' } -OutputPath $outputPath -UseQuotes Always } |
-            Should-Throw '*only to CSV and TSV*'
+                Should-Throw '*only to CSV and TSV*'
         }
 
         It 'rejects duplicate per-source output file names' {
@@ -1054,19 +1054,19 @@ Alice,Active,"one,two"
             Set-Content -LiteralPath (Join-Path $secondDirectory 'data.csv') -Value "Name,Status`nSecond,Active" -Encoding UTF8
 
             { Search-DelimitedFile -Path $directory -Criteria @{ Status = '^Active$' } -Recurse -OutputPath $outputDirectory -OutputBySourceFile -ErrorAction Stop } |
-            Should-Throw '*same per-source output file*'
+                Should-Throw '*same per-source output file*'
         }
 
         It 'rejects an output path whose parent directory does not exist' {
             $outputPath = Join-Path -Path (Join-Path -Path $TestDrive -ChildPath 'missing') -ChildPath 'matches.json'
 
             { Search-DelimitedFile -Path $script:csvPath -Criteria @{ Name = '^Alice$' } -OutputPath $outputPath } |
-            Should-Throw '*directory does not exist*'
+                Should-Throw '*directory does not exist*'
         }
 
         It 'rejects using the same explicit file as input and output' {
             { Search-DelimitedFile -Path $script:csvPath -Criteria @{ Name = '^Alice$' } -OutputPath $script:csvPath } |
-            Should-Throw '*cannot also be an explicit input file*'
+                Should-Throw '*cannot also be an explicit input file*'
         }
     }
 

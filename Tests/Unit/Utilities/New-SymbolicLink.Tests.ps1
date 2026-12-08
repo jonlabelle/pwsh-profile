@@ -81,7 +81,7 @@ Describe 'New-SymbolicLink Unit Tests' -Tag 'Unit', 'Utilities' {
             $nonExistentTarget = Join-Path -Path $script:targetDir -ChildPath 'does-not-exist.txt'
 
             { New-SymbolicLink -Path $script:linkPath -Target $nonExistentTarget -ErrorAction Stop } |
-            Should-Throw '*does not exist*'
+                Should-Throw '*does not exist*'
         }
 
         It 'Should create link to non-existent target when Force is specified' {
@@ -100,7 +100,7 @@ Describe 'New-SymbolicLink Unit Tests' -Tag 'Unit', 'Utilities' {
 
             # Try to create another link at the same path
             { New-SymbolicLink -Path $script:linkPath -Target $script:targetFile -ErrorAction Stop } |
-            Should-Throw '*already exists*'
+                Should-Throw '*already exists*'
         }
 
         It 'Should overwrite existing link when Force is specified' {
@@ -292,12 +292,12 @@ Describe 'New-SymbolicLink Unit Tests' -Tag 'Unit', 'Utilities' {
     Context 'Error Handling' {
         It 'Should provide clear error when path is null or empty' {
             { New-SymbolicLink -Path '' -Target 'sometarget' -ErrorAction Stop } |
-            Should-Throw
+                Should-Throw
         }
 
         It 'Should provide clear error when target is null or empty' {
             { New-SymbolicLink -Path 'somepath' -Target '' -ErrorAction Stop } |
-            Should-Throw
+                Should-Throw
         }
     }
 }

@@ -65,7 +65,7 @@ if (Test-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'warning.ma
             @{ Mode = 'Fill' }
         ) {
             { Resize-Image -Path $script:SampleImage -Width 100 -Mode $Mode -WhatIf } |
-            Should -Throw '*requires both Width and Height*'
+                Should -Throw '*requires both Width and Height*'
         }
 
         It 'Rejects non-positive dimensions' {
@@ -77,7 +77,7 @@ if (Test-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'warning.ma
             foreach ($value in @(0, -1, [Double]::NaN, [Double]::PositiveInfinity))
             {
                 { Resize-Image -Path $script:SampleImage -Percentage $value -WhatIf } |
-                Should -Throw '*positive, finite number*'
+                    Should -Throw '*positive, finite number*'
             }
         }
 
@@ -88,13 +88,13 @@ if (Test-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'warning.ma
 
         It 'Rejects InPlace with OutputPath' {
             { Resize-Image -Path $script:SampleImage -Width 100 -InPlace -OutputPath './copy.png' -WhatIf } |
-            Should -Throw '*cannot be combined*'
+                Should -Throw '*cannot be combined*'
         }
 
         It 'Reports a missing executable with guidance' {
             $missingExecutable = Join-Path -Path $script:ResizeTestRoot -ChildPath 'missing-magick'
             { Resize-Image -Path $script:SampleImage -Width 100 -ImageMagickPath $missingExecutable } |
-            Should -Throw '*ImageMagick executable not found*specify -ImageMagickPath*'
+                Should -Throw '*ImageMagick executable not found*specify -ImageMagickPath*'
         }
     }
 
@@ -146,13 +146,13 @@ if (Test-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'warning.ma
             $result = @(Resize-Image $script:SampleImage -Width 100 -ImageMagickPath $script:FakeImageMagick)
             $result.Count | Should -Be 0
             Test-Path -LiteralPath (Join-Path -Path $script:ResizeTestRoot -ChildPath 'photo sample-resized.png') |
-            Should -BeTrue
+                Should -BeTrue
         }
 
         It 'Returns the documented result properties' {
             $result = Resize-Image $script:SampleImage -Width 100 -ImageMagickPath $script:FakeImageMagick -PassThru
             @($result.PSObject.Properties.Name) -join ',' |
-            Should -Be 'SourcePath,Path,Name,Resized,InPlace,Mode,Geometry,ExitCode,Message'
+                Should -Be 'SourcePath,Path,Name,Resized,InPlace,Mode,Geometry,ExitCode,Message'
             $result.SourcePath | Should -Be $script:SampleImage
             $result.Name | Should -Be 'photo sample-resized.png'
             $result.InPlace | Should -BeFalse
@@ -250,7 +250,7 @@ if (Test-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'warning.ma
             [System.IO.File]::WriteAllText($secondImage, 'second image')
             $outputDirectory = Join-Path -Path $script:ResizeTestRoot -ChildPath 'batch.png'
             $results = @(Get-Item -LiteralPath $script:SampleImage, $secondImage |
-                Resize-Image -Width 100 -OutputPath $outputDirectory -ImageMagickPath $script:FakeImageMagick -PassThru)
+                    Resize-Image -Width 100 -OutputPath $outputDirectory -ImageMagickPath $script:FakeImageMagick -PassThru)
 
             $results.Count | Should -Be 2
             @($results | Where-Object { $_.Resized }).Count | Should -Be 2
@@ -266,7 +266,7 @@ if (Test-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'warning.ma
             [System.IO.File]::WriteAllText($secondImage, 'second image')
             $outputDirectory = Join-Path -Path $script:ResizeTestRoot -ChildPath 'copies'
             $results = @($script:SampleImage, $secondImage |
-                Resize-Image -Width 100 -OutputPath $outputDirectory -Force -ImageMagickPath $script:FakeImageMagick -PassThru -ErrorAction SilentlyContinue -ErrorVariable errors)
+                    Resize-Image -Width 100 -OutputPath $outputDirectory -Force -ImageMagickPath $script:FakeImageMagick -PassThru -ErrorAction SilentlyContinue -ErrorVariable errors)
 
             $results.Count | Should -Be 2
             @($results | Where-Object { $_.Resized }).Count | Should -Be 0
@@ -342,7 +342,7 @@ if (Test-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'warning.ma
 
         It 'Deduplicates repeated pipeline inputs' {
             $results = @($script:SampleImage, $script:SampleImage |
-                Resize-Image -Width 100 -ImageMagickPath $script:FakeImageMagick -PassThru)
+                    Resize-Image -Width 100 -ImageMagickPath $script:FakeImageMagick -PassThru)
             $results.Count | Should -Be 1
             @(Get-Content -LiteralPath $script:InvocationLog).Count | Should -Be 1
         }
@@ -405,7 +405,7 @@ if (Test-Path -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'warning.ma
         It 'Propagates ErrorAction Stop and still cleans up' {
             New-Item -Path (Join-Path -Path $script:ResizeTestRoot -ChildPath 'failure.marker') -ItemType File | Out-Null
             { Resize-Image $script:SampleImage -Width 100 -InPlace -ImageMagickPath $script:FakeImageMagick -ErrorAction Stop } |
-            Should -Throw '*simulated resize failure*'
+                Should -Throw '*simulated resize failure*'
             [System.IO.File]::ReadAllText($script:SampleImage) | Should -Be 'original image bytes'
             @(Get-ChildItem -LiteralPath $script:ResizeTestRoot -Directory -Force).Count | Should -Be 0
         }

@@ -402,9 +402,9 @@ Describe 'Test-TlsProtocol' {
         }
 
         It 'Keeps Basic as the default mode and requires the Full switch for expanded parameters' {
-            $basicSet = $script:Command.ParameterSets | Where-Object Name -eq 'Basic'
-            $fullSet = $script:Command.ParameterSets | Where-Object Name -eq 'Full'
-            $fullSwitch = $fullSet.Parameters | Where-Object Name -eq 'Full'
+            $basicSet = $script:Command.ParameterSets | Where-Object Name -EQ 'Basic'
+            $fullSet = $script:Command.ParameterSets | Where-Object Name -EQ 'Full'
+            $fullSwitch = $fullSet.Parameters | Where-Object Name -EQ 'Full'
 
             $basicSet.IsDefault | Should-Be $true
             $fullSet.IsDefault | Should-Be $false

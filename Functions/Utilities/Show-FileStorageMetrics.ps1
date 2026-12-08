@@ -358,8 +358,8 @@
 
             $sizes = @(
                 $records |
-                ForEach-Object { [Int64]$_.LengthBytes } |
-                Sort-Object
+                    ForEach-Object { [Int64]$_.LengthBytes } |
+                    Sort-Object
             )
 
             [Decimal]$totalBytes = 0
@@ -749,20 +749,20 @@
                     )
                     $records = @(
                         $Report.DailyBreakdown |
-                        ForEach-Object {
-                            [PSCustomObject][Ordered]@{
-                                Date = $_.Date.ToString('yyyy-MM-dd')
-                                FileCount = $_.FileCount
-                                TotalBytes = $_.TotalBytes
-                                AverageBytes = $_.AverageBytes
-                                MedianBytes = $_.MedianBytes
-                                MinimumBytes = $_.MinimumBytes
-                                MaximumBytes = $_.MaximumBytes
-                                ZeroByteFileCount = $_.ZeroByteFileCount
-                                PercentOfFiles = $_.PercentOfFiles
-                                PercentOfTotalBytes = $_.PercentOfTotalBytes
+                            ForEach-Object {
+                                [PSCustomObject][Ordered]@{
+                                    Date = $_.Date.ToString('yyyy-MM-dd')
+                                    FileCount = $_.FileCount
+                                    TotalBytes = $_.TotalBytes
+                                    AverageBytes = $_.AverageBytes
+                                    MedianBytes = $_.MedianBytes
+                                    MinimumBytes = $_.MinimumBytes
+                                    MaximumBytes = $_.MaximumBytes
+                                    ZeroByteFileCount = $_.ZeroByteFileCount
+                                    PercentOfFiles = $_.PercentOfFiles
+                                    PercentOfTotalBytes = $_.PercentOfTotalBytes
+                                }
                             }
-                        }
                     )
                 }
                 'Extension'
@@ -800,20 +800,20 @@
                     )
                     $records = @(
                         $FileRecord |
-                        ForEach-Object {
-                            [PSCustomObject][Ordered]@{
-                                Path = $_.Path
-                                Name = $_.Name
-                                Directory = $_.Directory
-                                Extension = $_.Extension
-                                LengthBytes = $_.LengthBytes
-                                FileDate = $_.FileDate.ToString('o')
-                                CreationTime = $_.CreationTime.ToString('o')
-                                LastWriteTime = $_.LastWriteTime.ToString('o')
-                                LastAccessTime = $_.LastAccessTime.ToString('o')
-                                SourcePath = $_.SourcePath
+                            ForEach-Object {
+                                [PSCustomObject][Ordered]@{
+                                    Path = $_.Path
+                                    Name = $_.Name
+                                    Directory = $_.Directory
+                                    Extension = $_.Extension
+                                    LengthBytes = $_.LengthBytes
+                                    FileDate = $_.FileDate.ToString('o')
+                                    CreationTime = $_.CreationTime.ToString('o')
+                                    LastWriteTime = $_.LastWriteTime.ToString('o')
+                                    LastAccessTime = $_.LastAccessTime.ToString('o')
+                                    SourcePath = $_.SourcePath
+                                }
                             }
-                        }
                     )
                 }
                 'Projection'
@@ -927,8 +927,8 @@
             {
                 $csvLines = @(
                     $records |
-                    Select-Object -Property $Column |
-                    ConvertTo-Csv -NoTypeInformation
+                        Select-Object -Property $Column |
+                        ConvertTo-Csv -NoTypeInformation
                 )
             }
             else
@@ -941,7 +941,7 @@
 
                 $templateLines = @(
                     [PSCustomObject]$emptyValues |
-                    ConvertTo-Csv -NoTypeInformation
+                        ConvertTo-Csv -NoTypeInformation
                 )
                 $csvLines = @($templateLines[0])
             }
@@ -2050,8 +2050,8 @@
         {
             @(
                 $fileRecords |
-                Sort-Object -Property @{ Expression = 'LengthBytes'; Descending = $true }, Path |
-                Select-Object -First $Top
+                    Sort-Object -Property @{ Expression = 'LengthBytes'; Descending = $true }, Path |
+                    Select-Object -First $Top
             )
         }
         else

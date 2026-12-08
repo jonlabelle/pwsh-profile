@@ -114,7 +114,7 @@ Describe 'ConvertTo-Base64' -Tag 'Unit' {
 
         It 'Should throw error for non-existent file' {
             { ConvertTo-Base64 -Path (Join-Path -Path $TestDrive -ChildPath 'nonexistent.txt') } |
-            Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError*'
+                Should-Throw -FullyQualifiedErrorId 'ParameterArgumentValidationError*'
         }
 
         It 'Should encode file with URL-safe encoding' {
@@ -168,7 +168,7 @@ Describe 'ConvertTo-Base64' -Tag 'Unit' {
         It 'Should provide clear error messages' {
             # Test that error messages are helpful
             { ConvertTo-Base64 -Path '/nonexistent/file.txt' -ErrorAction Stop } |
-            Should-Throw
+                Should-Throw
         }
     }
 }

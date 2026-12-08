@@ -525,10 +525,10 @@ Describe 'GitHub secret functions' {
                 Path = '/repos/octo-org/service-api/actions/variables/REGION'
                 Transport = $transport
                 AuthContext = ([PSCustomObject]@{
-                    Token = $null
-                    Source = 'ExistingGhAuth'
-                    TokenEnvironmentVariableName = 'GH_TOKEN'
-                })
+                        Token = $null
+                        Source = 'ExistingGhAuth'
+                        TokenEnvironmentVariableName = 'GH_TOKEN'
+                    })
                 Body = $null
                 MaxRetryCount = 0
                 InitialRetryDelaySeconds = 1
@@ -644,10 +644,10 @@ Describe 'GitHub secret functions' {
                     Path = '/user'
                     Transport = $transport
                     AuthContext = ([PSCustomObject]@{
-                        Token = 'enterprise-token'
-                        Source = 'Parameter'
-                        TokenEnvironmentVariableName = 'GH_TOKEN'
-                    })
+                            Token = 'enterprise-token'
+                            Source = 'Parameter'
+                            TokenEnvironmentVariableName = 'GH_TOKEN'
+                        })
                     Body = $null
                     MaxRetryCount = 0
                     InitialRetryDelaySeconds = 1

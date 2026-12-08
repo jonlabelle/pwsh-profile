@@ -312,7 +312,7 @@ function Remove-GitIgnoredFile
                                         $getSizeParams['ProgressAction'] = 'SilentlyContinue'
                                     }
                                     $itemSize = (Get-ChildItem @getSizeParams |
-                                        Measure-Object -Property Length -Sum -ErrorAction SilentlyContinue).Sum
+                                            Measure-Object -Property Length -Sum -ErrorAction SilentlyContinue).Sum
                                     if ($null -eq $itemSize) { $itemSize = 0 }
                                     $stats.TotalSpaceFreed += $itemSize
                                 }

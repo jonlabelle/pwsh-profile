@@ -26,7 +26,7 @@ Describe 'Test-DnsPropagation' {
         It 'Should require the Name parameter' {
             $param = (Get-Command Test-DnsPropagation).Parameters['Name']
             $param.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] } |
-            ForEach-Object { $_.Mandatory } | Should-ContainCollection $true
+                ForEach-Object { $_.Mandatory } | Should-ContainCollection $true
         }
 
         It 'Should reject empty Name parameter' {

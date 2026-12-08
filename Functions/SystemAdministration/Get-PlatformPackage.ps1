@@ -142,8 +142,8 @@ function Get-PlatformPackage
             }
 
             $items = @($Value) |
-            Where-Object { $null -ne $_ -and -not [String]::IsNullOrWhiteSpace("$($_)") } |
-            ForEach-Object { "$($_)".Trim() }
+                Where-Object { $null -ne $_ -and -not [String]::IsNullOrWhiteSpace("$($_)") } |
+                ForEach-Object { "$($_)".Trim() }
 
             return ($items -join ', ')
         }
@@ -239,7 +239,7 @@ function Get-PlatformPackage
             }
 
             return $null -ne (Get-Command -Name $Name -CommandType Application -ErrorAction SilentlyContinue |
-                Select-Object -First 1)
+                    Select-Object -First 1)
         }
 
         function Get-LinuxDistributionInfo
@@ -1001,22 +1001,22 @@ function Get-PlatformPackage
             }
 
             $formulaNames = @($Packages |
-                Where-Object {
-                    $_.Type -eq 'Formula' -and
-                    -not [String]::IsNullOrWhiteSpace($_.Name) -and
-                    [String]::IsNullOrWhiteSpace($_.Description)
-                } |
-                ForEach-Object { $_.Name } |
-                Select-Object -Unique)
+                    Where-Object {
+                        $_.Type -eq 'Formula' -and
+                        -not [String]::IsNullOrWhiteSpace($_.Name) -and
+                        [String]::IsNullOrWhiteSpace($_.Description)
+                    } |
+                    ForEach-Object { $_.Name } |
+                    Select-Object -Unique)
 
             $caskNames = @($Packages |
-                Where-Object {
-                    $_.Type -eq 'Cask' -and
-                    -not [String]::IsNullOrWhiteSpace($_.Name) -and
-                    [String]::IsNullOrWhiteSpace($_.Description)
-                } |
-                ForEach-Object { $_.Name } |
-                Select-Object -Unique)
+                    Where-Object {
+                        $_.Type -eq 'Cask' -and
+                        -not [String]::IsNullOrWhiteSpace($_.Name) -and
+                        [String]::IsNullOrWhiteSpace($_.Description)
+                    } |
+                    ForEach-Object { $_.Name } |
+                    Select-Object -Unique)
 
             $descriptionLookup = @{}
 

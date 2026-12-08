@@ -96,7 +96,7 @@ $aliasLine
     $privateDir = Join-Path -Path $script:TestFunctionsDir -ChildPath 'Developer/Private'
     New-Item -Path $privateDir -ItemType Directory -Force | Out-Null
     $privateFunctionPath = Join-Path -Path $privateDir -ChildPath 'Invoke-DockerPrivateHelper.ps1'
-    $privateFunctionContent = @"
+    $privateFunctionContent = @'
 function Invoke-DockerPrivateHelper
 {
     <#
@@ -107,16 +107,16 @@ function Invoke-DockerPrivateHelper
     param()
     'mock'
 }
-"@
+'@
     [System.IO.File]::WriteAllText($privateFunctionPath, $privateFunctionContent, [System.Text.UTF8Encoding]::new($false))
 
     $internalHelperPath = Join-Path -Path $script:TestFunctionsDir -ChildPath 'Developer/GitHubConfigurationHelpers.ps1'
-    $internalHelperContent = @"
+    $internalHelperContent = @'
 <#
 .SYNOPSIS
     Internal GitHub configuration helpers that must not appear in search results.
 #>
-"@
+'@
     [System.IO.File]::WriteAllText($internalHelperPath, $internalHelperContent, [System.Text.UTF8Encoding]::new($false))
 
     # Create a mock profile file so the function can resolve the Functions path
@@ -203,7 +203,7 @@ Describe 'Find-ProfileFunction' {
 
         It 'Should exclude internal helper scripts that are not profile functions' {
             $results = @(Find-ProfileFunction -Query 'githubconfigurationhelpers' 3>&1 |
-                Where-Object { $_.PSObject.Properties['Name'] })
+                    Where-Object { $_.PSObject.Properties['Name'] })
 
             $results | Should -BeNullOrEmpty
         }

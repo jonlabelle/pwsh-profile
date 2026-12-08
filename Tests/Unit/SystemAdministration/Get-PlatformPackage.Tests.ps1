@@ -188,7 +188,7 @@ Describe 'Get-PlatformPackage' {
     Context 'Explicit-only selection' {
         It 'rejects explicit-only selection for winget' {
             { Get-PlatformPackage -PackageManager winget -ExplicitOnly -CommandRunner { } } |
-            Should-Throw -ExceptionMessage "*Explicit-only package selection is not supported by package manager 'winget'*"
+                Should-Throw -ExceptionMessage "*Explicit-only package selection is not supported by package manager 'winget'*"
         }
     }
 

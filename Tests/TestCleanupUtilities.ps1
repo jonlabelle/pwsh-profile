@@ -56,10 +56,10 @@ function Remove-TestDirectory
                 try
                 {
                     Get-ChildItem -Path $Path -Recurse -Force -ErrorAction SilentlyContinue |
-                    ForEach-Object {
-                        try { Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue }
-                        catch { Write-Verbose "Could not remove file: $($_.FullName)" }
-                    }
+                        ForEach-Object {
+                            try { Remove-Item $_.FullName -Force -ErrorAction SilentlyContinue }
+                            catch { Write-Verbose "Could not remove file: $($_.FullName)" }
+                        }
                     Remove-Item -Path $Path -Force -ErrorAction SilentlyContinue
                 }
                 catch

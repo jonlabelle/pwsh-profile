@@ -21,7 +21,7 @@ Describe 'Trace-Route' {
         It 'Should require the ComputerName parameter' {
             $param = (Get-Command Trace-Route).Parameters['ComputerName']
             $param.Attributes | Where-Object { $_ -is [System.Management.Automation.ParameterAttribute] } |
-            ForEach-Object { $_.Mandatory } | Should-ContainCollection $true
+                ForEach-Object { $_.Mandatory } | Should-ContainCollection $true
         }
 
         It 'Should reject empty ComputerName' {

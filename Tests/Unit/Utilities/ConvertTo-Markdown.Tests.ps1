@@ -94,7 +94,7 @@ Describe 'ConvertTo-Markdown' -Tag 'Unit' {
             Mock -CommandName Get-Command -ParameterFilter { $Name -eq 'pandoc' } -MockWith { $null }
 
             { ConvertTo-Markdown -InputObject 'https://example.com' } |
-            Should-Throw 'Pandoc is not installed or not available in PATH. Please install Pandoc and try again.'
+                Should-Throw 'Pandoc is not installed or not available in PATH. Please install Pandoc and try again.'
         }
     }
 
@@ -168,12 +168,12 @@ Describe 'ConvertTo-Markdown' -Tag 'Unit' {
             $missingPath = Join-Path -Path $script:TestDir -ChildPath 'missing.html'
 
             { ConvertTo-Markdown -InputObject $missingPath } |
-            Should-Throw "*Input path does not exist or is not a file: $missingPath*"
+                Should-Throw "*Input path does not exist or is not a file: $missingPath*"
         }
 
         It 'Accepts pipeline input' {
             $results = @('https://example.com/one', 'https://example.com/two') |
-            ConvertTo-Markdown
+                ConvertTo-Markdown
 
             $results | Should -BeNullOrEmpty
             Test-Path -LiteralPath (Join-Path -Path $script:TestDir -ChildPath 'example-com-one.md') | Should-BeTruthy
@@ -225,13 +225,13 @@ Describe 'ConvertTo-Markdown' -Tag 'Unit' {
             '<h1>Hello</h1>' | Set-Content -LiteralPath $inputFile -NoNewline
 
             { ConvertTo-Markdown -InputObject $inputFile -To html } |
-            Should-Throw "*Cannot validate argument on parameter 'To'*"
+                Should-Throw "*Cannot validate argument on parameter 'To'*"
 
             { ConvertTo-Markdown -InputObject $inputFile -To 'gfm++task_lists' } |
-            Should-Throw "*Cannot validate argument on parameter 'To'*"
+                Should-Throw "*Cannot validate argument on parameter 'To'*"
 
             { ConvertTo-Markdown -InputObject $inputFile -To 'gfm+1invalid' } |
-            Should-Throw "*Cannot validate argument on parameter 'To'*"
+                Should-Throw "*Cannot validate argument on parameter 'To'*"
         }
 
         It 'Writes to -OutputPath and returns path with -PassThru' {
@@ -260,15 +260,15 @@ Describe 'ConvertTo-Markdown' -Tag 'Unit' {
 
         It 'Rejects multiple input values when -OutputPath is specified' {
             { @('https://example.com/one', 'https://example.com/two') | ConvertTo-Markdown -OutputPath (Join-Path -Path $script:TestDir -ChildPath 'out.md') } |
-            Should-Throw '*only one InputObject value is supported*'
+                Should-Throw '*only one InputObject value is supported*'
         }
 
         It 'Accepts valid values for -Encoding' {
             $command = Get-Command ConvertTo-Markdown
             $encodingParam = $command.Parameters['Encoding']
             $validEncodings = $encodingParam.Attributes |
-            Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] } |
-            Select-Object -ExpandProperty ValidValues
+                Where-Object { $_ -is [System.Management.Automation.ValidateSetAttribute] } |
+                Select-Object -ExpandProperty ValidValues
 
             $validEncodings | Should-ContainCollection 'Auto'
             $validEncodings | Should-ContainCollection 'UTF8'
@@ -322,7 +322,7 @@ Describe 'ConvertTo-Markdown' -Tag 'Unit' {
             $script:PandocShimExitCode = 9
 
             { ConvertTo-Markdown -InputObject 'https://example.com/fail' } |
-            Should-Throw '*exit code 9*'
+                Should-Throw '*exit code 9*'
         }
     }
 }

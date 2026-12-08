@@ -490,7 +490,7 @@ Describe 'Remove-ImageMetadata' -Tag 'Unit' {
 
         It 'Should reject conflicting timestamp options' {
             { Remove-ImageMetadata -Path $script:PrivacySourceImage -ExifToolPath $script:PrivacyFakeExifToolPath -PreserveFileTimestamp -ResetFileTimestamp } |
-            Should-Throw
+                Should-Throw
         }
 
         It 'Should re-encode through ImageMagick in Paranoid mode' {

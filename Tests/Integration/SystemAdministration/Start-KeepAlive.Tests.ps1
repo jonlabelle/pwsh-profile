@@ -31,10 +31,10 @@ BeforeAll {
 
     # Detect if we're in a CI environment
     $script:IsCI = $env:CI -eq 'true' -or
-        $env:GITHUB_ACTIONS -eq 'true' -or
-        $env:APPVEYOR -eq 'True' -or
-        $env:AZURE_PIPELINES -eq 'True' -or
-        $env:TF_BUILD -eq 'True'
+    $env:GITHUB_ACTIONS -eq 'true' -or
+    $env:APPVEYOR -eq 'True' -or
+    $env:AZURE_PIPELINES -eq 'True' -or
+    $env:TF_BUILD -eq 'True'
 
     # Platform detection for cross-platform compatibility
     $script:IsWindowsTest = if ($PSVersionTable.PSVersion.Major -lt 6)

@@ -38,7 +38,7 @@ Describe 'Show-InstalledPlatformPackage' {
             }
 
             $line = 'Show-InstalledPlatformPackage -PackageManager winget -FilterSource ms'
-            $completions = @((TabExpansion2 -InputScript $line -CursorColumn $line.Length).CompletionMatches)
+            $completions = @((TabExpansion2 -inputScript $line -cursorColumn $line.Length).CompletionMatches)
 
             $completions.Count | Should-Be 1
             $completions[0].CompletionText | Should-Be "'msstore'"
@@ -601,11 +601,11 @@ Describe 'Show-InstalledPlatformPackage' {
 
             $tableLines = @(
                 $script:HostOutput |
-                ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' } |
-                Where-Object {
-                    $_ -match '^\s+Name\s+' -or
-                    $_ -match '^>\s+'
-                }
+                    ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' } |
+                    Where-Object {
+                        $_ -match '^\s+Name\s+' -or
+                        $_ -match '^>\s+'
+                    }
             )
 
             $tableLines.Count | Should-BeGreaterThan 1

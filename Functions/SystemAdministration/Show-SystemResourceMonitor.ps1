@@ -224,26 +224,26 @@
         $networkThroughputHistory = New-Object 'System.Collections.Generic.List[double]'
         $topProcessNameFilters = @(
             @($TopProcessName) |
-            Where-Object { -not [String]::IsNullOrWhiteSpace($_) } |
-            ForEach-Object { $_.Trim() }
+                Where-Object { -not [String]::IsNullOrWhiteSpace($_) } |
+                ForEach-Object { $_.Trim() }
         )
         $monitorProcessNameFilters = @(
             @($MonitorProcessName) |
-            Where-Object { -not [String]::IsNullOrWhiteSpace($_) } |
-            ForEach-Object { $_.Trim() }
+                Where-Object { -not [String]::IsNullOrWhiteSpace($_) } |
+                ForEach-Object { $_.Trim() }
         )
         $monitorProcessNameMatchFilters = @(
             $monitorProcessNameFilters |
-            ForEach-Object {
-                if ($_ -match '[\*\?\[]')
-                {
-                    $_
+                ForEach-Object {
+                    if ($_ -match '[\*\?\[]')
+                    {
+                        $_
+                    }
+                    else
+                    {
+                        '*' + $_ + '*'
+                    }
                 }
-                else
-                {
-                    '*' + $_ + '*'
-                }
-            }
         )
         $effectiveTopProcessNameFilters = @($topProcessNameFilters)
         $effectiveTopProcessNameMatchFilters = @($topProcessNameFilters)
@@ -1142,8 +1142,8 @@
 
             $effectiveNameFilters = @(
                 @($NameFilters) |
-                Where-Object { -not [String]::IsNullOrWhiteSpace($_) } |
-                ForEach-Object { $_.Trim() }
+                    Where-Object { -not [String]::IsNullOrWhiteSpace($_) } |
+                    ForEach-Object { $_.Trim() }
             )
 
             if ($effectiveNameFilters.Count -eq 0)
@@ -1681,11 +1681,11 @@
             {
                 $activeInterfaces = @(
                     [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces() |
-                    Where-Object {
-                        $_.OperationalStatus -eq [System.Net.NetworkInformation.OperationalStatus]::Up -and
-                        $_.NetworkInterfaceType -ne [System.Net.NetworkInformation.NetworkInterfaceType]::Loopback -and
-                        $_.NetworkInterfaceType -ne [System.Net.NetworkInformation.NetworkInterfaceType]::Tunnel
-                    }
+                        Where-Object {
+                            $_.OperationalStatus -eq [System.Net.NetworkInformation.OperationalStatus]::Up -and
+                            $_.NetworkInterfaceType -ne [System.Net.NetworkInformation.NetworkInterfaceType]::Loopback -and
+                            $_.NetworkInterfaceType -ne [System.Net.NetworkInformation.NetworkInterfaceType]::Tunnel
+                        }
                 )
 
                 if ($activeInterfaces.Count -eq 0)
@@ -1813,8 +1813,8 @@
             {
                 $effectiveNameFilters = @(
                     @($NameFilters) |
-                    Where-Object { -not [String]::IsNullOrWhiteSpace($_) } |
-                    ForEach-Object { $_.Trim() }
+                        Where-Object { -not [String]::IsNullOrWhiteSpace($_) } |
+                        ForEach-Object { $_.Trim() }
                 )
 
                 $processRows = New-Object 'System.Collections.Generic.List[PSCustomObject]'
@@ -1873,8 +1873,8 @@
 
                 $processes = @(
                     $processRows |
-                    Sort-Object -Property @{ Expression = '_SortCpu'; Descending = $true }, @{ Expression = '_SortMemory'; Descending = $true }, @{ Expression = 'Name'; Descending = $false } |
-                    Select-Object -First $Count
+                        Sort-Object -Property @{ Expression = '_SortCpu'; Descending = $true }, @{ Expression = '_SortMemory'; Descending = $true }, @{ Expression = 'Name'; Descending = $false } |
+                        Select-Object -First $Count
                 )
 
                 if ($processes.Count -eq 0)
@@ -2320,8 +2320,8 @@
             {
                 $scopedFilters = @(
                     @($Sample.MonitorProcessName) |
-                    Where-Object { -not [String]::IsNullOrWhiteSpace($_) } |
-                    ForEach-Object { $_.Trim() }
+                        Where-Object { -not [String]::IsNullOrWhiteSpace($_) } |
+                        ForEach-Object { $_.Trim() }
                 )
             }
 

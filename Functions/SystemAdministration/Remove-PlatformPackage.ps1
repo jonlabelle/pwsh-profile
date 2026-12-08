@@ -300,8 +300,8 @@ function Remove-PlatformPackage
             }
 
             $items = @($Value) |
-            Where-Object { $null -ne $_ -and -not [String]::IsNullOrWhiteSpace("$($_)") } |
-            ForEach-Object { "$($_)".Trim() }
+                Where-Object { $null -ne $_ -and -not [String]::IsNullOrWhiteSpace("$($_)") } |
+                ForEach-Object { "$($_)".Trim() }
 
             return ($items -join ', ')
         }
@@ -569,9 +569,9 @@ function Remove-PlatformPackage
 
                 $relatedPackages = @(
                     $records |
-                    Where-Object { -not [String]::IsNullOrWhiteSpace($_.RelatedPackage) } |
-                    ForEach-Object { $_.RelatedPackage } |
-                    Select-Object -Unique
+                        Where-Object { -not [String]::IsNullOrWhiteSpace($_.RelatedPackage) } |
+                        ForEach-Object { $_.RelatedPackage } |
+                        Select-Object -Unique
                 )
 
                 $package | Add-Member -NotePropertyName 'RequiredByPackages' -NotePropertyValue @($relatedPackages) -Force
@@ -663,7 +663,7 @@ function Remove-PlatformPackage
             }
 
             return $null -ne (Get-Command -Name $Name -CommandType Application -ErrorAction SilentlyContinue |
-                Select-Object -First 1)
+                    Select-Object -First 1)
         }
 
         function Get-LinuxDistributionInfo
@@ -980,7 +980,7 @@ function Remove-PlatformPackage
             }
 
             $idCommand = Get-Command -Name 'id' -CommandType Application -ErrorAction SilentlyContinue |
-            Select-Object -First 1
+                Select-Object -First 1
 
             if (-not $idCommand)
             {
@@ -1071,9 +1071,9 @@ function Remove-PlatformPackage
 
             $lines = @(
                 $Output |
-                Where-Object { $null -ne $_ } |
-                ForEach-Object { "$($_)" } |
-                Where-Object { -not [String]::IsNullOrWhiteSpace($_) }
+                    Where-Object { $null -ne $_ } |
+                    ForEach-Object { "$($_)" } |
+                    Where-Object { -not [String]::IsNullOrWhiteSpace($_) }
             )
 
             if ($lines.Count -eq 0)
@@ -1626,22 +1626,22 @@ function Remove-PlatformPackage
             }
 
             $formulaNames = @($Packages |
-                Where-Object {
-                    $_.Type -eq 'Formula' -and
-                    -not [String]::IsNullOrWhiteSpace($_.Name) -and
-                    [String]::IsNullOrWhiteSpace($_.Description)
-                } |
-                ForEach-Object { $_.Name } |
-                Select-Object -Unique)
+                    Where-Object {
+                        $_.Type -eq 'Formula' -and
+                        -not [String]::IsNullOrWhiteSpace($_.Name) -and
+                        [String]::IsNullOrWhiteSpace($_.Description)
+                    } |
+                    ForEach-Object { $_.Name } |
+                    Select-Object -Unique)
 
             $caskNames = @($Packages |
-                Where-Object {
-                    $_.Type -eq 'Cask' -and
-                    -not [String]::IsNullOrWhiteSpace($_.Name) -and
-                    [String]::IsNullOrWhiteSpace($_.Description)
-                } |
-                ForEach-Object { $_.Name } |
-                Select-Object -Unique)
+                    Where-Object {
+                        $_.Type -eq 'Cask' -and
+                        -not [String]::IsNullOrWhiteSpace($_.Name) -and
+                        [String]::IsNullOrWhiteSpace($_.Description)
+                    } |
+                    ForEach-Object { $_.Name } |
+                    Select-Object -Unique)
 
             $descriptionLookup = @{}
 
@@ -2304,9 +2304,9 @@ function Remove-PlatformPackage
 
                 $measuredMaximum = @(
                     $Values |
-                    Where-Object { $null -ne $_ } |
-                    ForEach-Object { "$_".Length } |
-                    Measure-Object -Maximum
+                        Where-Object { $null -ne $_ } |
+                        ForEach-Object { "$_".Length } |
+                        Measure-Object -Maximum
                 )[0].Maximum
 
                 if ($null -eq $measuredMaximum)
@@ -3842,15 +3842,15 @@ function Remove-PlatformPackage
         $notSelectedCount = $installedPackages.Count - $selectedPackages.Count
         $informationalResults = @(
             $results |
-            Where-Object { $_.PSObject.Properties['InformationalOutput'] -and @($_.InformationalOutput).Count -gt 0 } |
-            ForEach-Object {
-                [PSCustomObject]@{
-                    Name = $_.Name
-                    Id = $_.Id
-                    Status = $_.Status
-                    Lines = @($_.InformationalOutput)
+                Where-Object { $_.PSObject.Properties['InformationalOutput'] -and @($_.InformationalOutput).Count -gt 0 } |
+                ForEach-Object {
+                    [PSCustomObject]@{
+                        Name = $_.Name
+                        Id = $_.Id
+                        Status = $_.Status
+                        Lines = @($_.InformationalOutput)
+                    }
                 }
-            }
         )
 
         [PSCustomObject]@{

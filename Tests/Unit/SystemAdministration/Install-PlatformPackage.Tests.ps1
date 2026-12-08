@@ -469,11 +469,11 @@ Describe 'Install-PlatformPackage' {
 
             $tableLines = @(
                 $script:HostOutput |
-                ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' } |
-                Where-Object {
-                    $_ -match '^\s+Sel\s+' -or
-                    $_ -match '^[> ] \[[ x]\]\s+'
-                }
+                    ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' } |
+                    Where-Object {
+                        $_ -match '^\s+Sel\s+' -or
+                        $_ -match '^[> ] \[[ x]\]\s+'
+                    }
             )
 
             $tableLines.Count | Should-BeGreaterThan 1

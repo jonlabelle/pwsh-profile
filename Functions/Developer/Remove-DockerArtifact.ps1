@@ -251,8 +251,8 @@ function Remove-DockerArtifact
                 try
                 {
                     $inUseIds = & $dockerCommand.Name ps -a --format '{{.ImageID}}' 2>&1 |
-                    ForEach-Object { $_.ToString().Trim() } |
-                    Where-Object { $_ -ne '' }
+                        ForEach-Object { $_.ToString().Trim() } |
+                        Where-Object { $_ -ne '' }
                 }
                 catch
                 {
@@ -347,9 +347,9 @@ function Remove-DockerArtifact
                         if ($output)
                         {
                             $errorSummary = $output |
-                            ForEach-Object { $_.ToString().Trim() } |
-                            Where-Object { $_ -ne '' } |
-                            Select-Object -First 1
+                                ForEach-Object { $_.ToString().Trim() } |
+                                Where-Object { $_ -ne '' } |
+                                Select-Object -First 1
                         }
 
                         if ($errorSummary)
@@ -412,9 +412,9 @@ function Remove-DockerArtifact
                     if ($listOutput)
                     {
                         $errorSummary = $listOutput |
-                        ForEach-Object { $_.ToString().Trim() } |
-                        Where-Object { $_ -ne '' } |
-                        Select-Object -First 1
+                            ForEach-Object { $_.ToString().Trim() } |
+                            Where-Object { $_ -ne '' } |
+                            Select-Object -First 1
                     }
 
                     if ($errorSummary)
@@ -480,9 +480,9 @@ function Remove-DockerArtifact
                             if ($removeOutput)
                             {
                                 $errorSummary = $removeOutput |
-                                ForEach-Object { $_.ToString().Trim() } |
-                                Where-Object { $_ -ne '' } |
-                                Select-Object -First 1
+                                    ForEach-Object { $_.ToString().Trim() } |
+                                    Where-Object { $_ -ne '' } |
+                                    Select-Object -First 1
                             }
 
                             if ($errorSummary)

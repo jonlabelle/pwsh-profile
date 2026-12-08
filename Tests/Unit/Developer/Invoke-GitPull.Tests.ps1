@@ -45,7 +45,7 @@ Describe 'Invoke-GitPull' {
 
             $pathParam | Should -Not -BeNullOrEmpty
             $pathParam.Attributes | Where-Object { $_ -is [Parameter] } |
-            ForEach-Object { $_.ValueFromPipeline } | Should-ContainCollection $true
+                ForEach-Object { $_.ValueFromPipeline } | Should-ContainCollection $true
         }
 
         It 'Should have Path parameter that accepts FullName property' {

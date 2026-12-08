@@ -41,7 +41,7 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should rename camera photos with descriptive names and counters' {
             Get-ChildItem -Path $script:testRoot -Filter 'IMG_*.jpg' |
-            Rename-File -NewName 'vacation_2024_{0:D4}.jpg' -Counter
+                Rename-File -NewName 'vacation_2024_{0:D4}.jpg' -Counter
 
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'vacation_2024_0001.jpg') | Should-Be $true
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'vacation_2024_0002.jpg') | Should-Be $true
@@ -73,7 +73,7 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should standardize document names for corporate environment' {
             Get-ChildItem -Path $script:testRoot |
-            Rename-File -Normalize -RemoveShellMetaCharacters -ReplaceSpacesWith '_' -ToLower
+                Rename-File -Normalize -RemoveShellMetaCharacters -ReplaceSpacesWith '_' -ToLower
 
             $files = Get-ChildItem -Path $script:testRoot | Sort-Object Name
             $files.Name | Should-ContainCollection 'budget-2024_final.xlsx'
@@ -103,7 +103,7 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should decode and clean up downloaded filenames' {
             Get-ChildItem -Path $script:testRoot |
-            Rename-File -UrlDecode -RemoveShellMetaCharacters -ReplaceSpacesWith '_'
+                Rename-File -UrlDecode -RemoveShellMetaCharacters -ReplaceSpacesWith '_'
 
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'document_file.pdf') | Should-Be $true
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'report+2024.xlsx') | Should-Be $true
@@ -131,13 +131,13 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should standardize media library naming convention' {
             Get-ChildItem -Path $script:testRoot -Filter '*.mkv' |
-            Rename-File -ReplaceUnderscoresWith ' ' -ToTitleCase
+                Rename-File -ReplaceUnderscoresWith ' ' -ToTitleCase
 
             Get-ChildItem -Path $script:testRoot -Filter '*.mp4' |
-            Rename-File -ReplaceDashesWith ' ' -ToTitleCase
+                Rename-File -ReplaceDashesWith ' ' -ToTitleCase
 
             Get-ChildItem -Path $script:testRoot -Filter '*.avi' |
-            Rename-File -ReplaceSpacesWith '.' -ToLower
+                Rename-File -ReplaceSpacesWith '.' -ToLower
 
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'The Great Movie 2024.mkv') | Should-Be $true
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'Another Movie Title.mp4') | Should-Be $true
@@ -165,7 +165,7 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should extract date prefix and reformat filenames' {
             Get-ChildItem -Path $script:testRoot -Filter '*.txt' |
-            Rename-File -Expression { $_ -replace '(\d{4})(\d{2})(\d{2})_', '$1-$2-$3_' }
+                Rename-File -Expression { $_ -replace '(\d{4})(\d{2})(\d{2})_', '$1-$2-$3_' }
 
             Test-Path (Join-Path -Path $script:testRoot -ChildPath '2024-01-01_report.txt') | Should-Be $true
             Test-Path (Join-Path -Path $script:testRoot -ChildPath '2024-01-02_notes.txt') | Should-Be $true
@@ -189,7 +189,7 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should change extensions for all files in batch' {
             Get-ChildItem -Path $script:testRoot -Filter '*.dat' |
-            Rename-File -NewExtension '.txt'
+                Rename-File -NewExtension '.txt'
 
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'data1.txt') | Should-Be $true
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'data2.txt') | Should-Be $true
@@ -253,7 +253,7 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should convert all files to camelCase convention' {
             Get-ChildItem -Path $script:testRoot -Filter '*.js' |
-            Rename-File -ToCamelCase
+                Rename-File -ToCamelCase
 
             $files = Get-ChildItem -Path $script:testRoot -Filter '*.js' | Sort-Object Name
             $files | Should-BeCollection -Count 3
@@ -265,7 +265,7 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should convert all files to PascalCase convention' {
             Get-ChildItem -Path $script:testRoot -Filter '*.js' |
-            Rename-File -ToPascalCase
+                Rename-File -ToPascalCase
 
             $files = Get-ChildItem -Path $script:testRoot -Filter '*.js' | Sort-Object Name
             $files | Should-BeCollection -Count 3
@@ -296,7 +296,7 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should archive log files with date prefix and counter' {
             Get-ChildItem -Path $script:testRoot -Filter '*.log' |
-            Rename-File -Prepend '2024-01-15_' -Append '_archived' -Counter -CounterFormat 'D2'
+                Rename-File -Prepend '2024-01-15_' -Append '_archived' -Counter -CounterFormat 'D2'
 
             # Files are processed in alphabetical order: application, debug, error
             Test-Path (Join-Path -Path $script:testRoot -ChildPath '2024-01-15_application_archived01.log') | Should-Be $true
@@ -327,7 +327,7 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should sanitize all files for cross-platform compatibility' {
             Get-ChildItem -Path $script:testRoot |
-            Rename-File -SanitizeForCrossPlatform -RemoveShellMetaCharacters
+                Rename-File -SanitizeForCrossPlatform -RemoveShellMetaCharacters
 
             $files = Get-ChildItem -Path $script:testRoot
             foreach ($file in $files)
@@ -354,8 +354,8 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should work in pipeline with Get-ChildItem and Where-Object' {
             Get-ChildItem -Path $script:testRoot -Filter '*.txt' |
-            Where-Object { $_.Name -match 'file[123]' } |
-            Rename-File -ToUpper
+                Where-Object { $_.Name -match 'file[123]' } |
+                Rename-File -ToUpper
 
             $files = Get-ChildItem -Path $script:testRoot -Filter '*.txt' | Sort-Object Name
             $files | Should-BeCollection -Count 5
@@ -370,8 +370,8 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
 
         It 'Should work with PassThru for further processing' {
             $result = Get-ChildItem -Path $script:testRoot -Filter '*.txt' |
-            Rename-File -Prepend 'processed_' -PassThru |
-            Select-Object -ExpandProperty Name
+                Rename-File -Prepend 'processed_' -PassThru |
+                Select-Object -ExpandProperty Name
 
             $result | Should-BeCollection -Count 5
             $result | Should-ContainCollection 'processed_file1.txt'
@@ -401,12 +401,12 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
             # Note: Hashtable order is not guaranteed in PowerShell, so we need to be careful
             # with overlapping patterns. Apply non-overlapping patterns or use ordered hashtable.
             Get-ChildItem -Path $script:testRoot |
-            Rename-File -RegexReplace @{
-                'report-' = 'rpt_'
-                'data-' = 'dat_'
-                'log-' = 'log_'
-                '\d{4}-\d{2}-\d{2}' = 'DATE'
-            }
+                Rename-File -RegexReplace @{
+                    'report-' = 'rpt_'
+                    'data-' = 'dat_'
+                    'log-' = 'log_'
+                    '\d{4}-\d{2}-\d{2}' = 'DATE'
+                }
 
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'rpt_DATE.txt') | Should-Be $true
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'dat_DATE.csv') | Should-Be $true

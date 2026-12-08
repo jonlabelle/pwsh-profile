@@ -470,7 +470,7 @@ function Get-DotNetVersion
                         }; Descending = $true
                     }, `
                     @{ Expression = { if ($null -eq $_.Release) { -1 } else { [int]$_.Release } }; Descending = $true } |
-                    Select-Object -First 1
+                        Select-Object -First 1
 
                     if ($ReturnAll)
                     {

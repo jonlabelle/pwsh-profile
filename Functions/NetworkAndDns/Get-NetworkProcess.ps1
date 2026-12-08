@@ -722,9 +722,9 @@ function Get-NetworkProcess
         }
 
         $connections |
-        Where-Object {
-            Test-NetworkPortProcessMatch -Connection $_ -PortsToMatch $portsToMatch -ProcessIdsToMatch $processIdsToMatch -ProcessNamesToMatch $processNamesToMatch
-        } |
-        Sort-Object -Property Protocol, LocalAddress, LocalPort, RemoteAddress, RemotePort, State, ProcessName, ProcessId -Unique
+            Where-Object {
+                Test-NetworkPortProcessMatch -Connection $_ -PortsToMatch $portsToMatch -ProcessIdsToMatch $processIdsToMatch -ProcessNamesToMatch $processNamesToMatch
+            } |
+            Sort-Object -Property Protocol, LocalAddress, LocalPort, RemoteAddress, RemotePort, State, ProcessName, ProcessId -Unique
     }
 }

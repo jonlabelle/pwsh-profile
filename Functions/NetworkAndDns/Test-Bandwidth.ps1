@@ -243,8 +243,8 @@ function Test-Bandwidth
         if ($UseSpeedtestNet)
         {
             $speedtestCli = @('speedtest', 'speedtest-cli') |
-            ForEach-Object { Get-Command $_ -ErrorAction SilentlyContinue } |
-            Select-Object -First 1
+                ForEach-Object { Get-Command $_ -ErrorAction SilentlyContinue } |
+                Select-Object -First 1
 
             if (-not $speedtestCli)
             {

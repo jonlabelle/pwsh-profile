@@ -137,11 +137,11 @@ Describe 'Get-SystemInfo volume details' -Tag 'Unit' {
         $readyVolume = @(
             $script:VolumeSystemInfo.Volumes |
                 Where-Object { $_.IsReady -and $null -ne $_.TotalSizeGB -and $_.TotalSizeGB -gt 0 }
-        ) | Select-Object -First 1
+            ) | Select-Object -First 1
 
-        $readyVolume | Should -Not -BeNullOrEmpty
-        [Math]::Abs($readyVolume.TotalSizeGB - ($readyVolume.UsedSpaceGB + $readyVolume.FreeSpaceGB)) |
-            Should-BeLessThanOrEqual 0.02
+            $readyVolume | Should -Not -BeNullOrEmpty
+            [Math]::Abs($readyVolume.TotalSizeGB - ($readyVolume.UsedSpaceGB + $readyVolume.FreeSpaceGB)) |
+                Should-BeLessThanOrEqual 0.02
         [Math]::Abs(100 - ($readyVolume.UsedPercent + $readyVolume.FreePercent)) |
             Should-BeLessThanOrEqual 0.02
         $readyVolume.AvailableFreeSpaceGB | Should-BeLessThanOrEqual $readyVolume.FreeSpaceGB

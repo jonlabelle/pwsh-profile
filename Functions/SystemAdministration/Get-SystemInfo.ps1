@@ -866,7 +866,7 @@ function Get-SystemInfo
                             try
                             {
                                 $videoCards = Get-CimInstance -ClassName Win32_VideoController -ErrorAction Stop |
-                                Where-Object { $_.Status -eq 'OK' -or $null -eq $_.Status }
+                                    Where-Object { $_.Status -eq 'OK' -or $null -eq $_.Status }
 
                                 if ($videoCards)
                                 {
@@ -891,7 +891,7 @@ function Get-SystemInfo
 
                                     # Set GPUMemoryGB to total memory if available
                                     $totalGpuMemory = ($videoCards | Where-Object { $_.AdapterRAM -gt 0 } |
-                                        Measure-Object -Property AdapterRAM -Sum).Sum
+                                            Measure-Object -Property AdapterRAM -Sum).Sum
                                     if ($totalGpuMemory -gt 0)
                                     {
                                         $systemInfo.GPUMemoryGB = [Math]::Round($totalGpuMemory / 1GB, 2)
@@ -907,11 +907,11 @@ function Get-SystemInfo
                             try
                             {
                                 $physicalDisks = Get-CimInstance -ClassName Win32_DiskDrive -ErrorAction Stop |
-                                Where-Object {
-                                    $_.MediaType -notmatch 'Removable' -and
-                                    $_.InterfaceType -notmatch 'USB' -and
-                                    $_.Size -gt 0
-                                }
+                                    Where-Object {
+                                        $_.MediaType -notmatch 'Removable' -and
+                                        $_.InterfaceType -notmatch 'USB' -and
+                                        $_.Size -gt 0
+                                    }
 
                                 if ($physicalDisks)
                                 {
@@ -937,7 +937,7 @@ function Get-SystemInfo
                             try
                             {
                                 $audioDevices = Get-CimInstance -ClassName Win32_SoundDevice -ErrorAction Stop |
-                                Where-Object { $_.Status -eq 'OK' -or $null -eq $_.Status }
+                                    Where-Object { $_.Status -eq 'OK' -or $null -eq $_.Status }
 
                                 if ($audioDevices)
                                 {
@@ -1067,11 +1067,11 @@ function Get-SystemInfo
                             try
                             {
                                 $netAdapters = Get-CimInstance -ClassName Win32_NetworkAdapter -ErrorAction Stop |
-                                Where-Object {
-                                    $_.PhysicalAdapter -eq $true -and
-                                    $_.AdapterType -notmatch 'Tunnel|Loopback|Virtual' -and
-                                    $_.Name -notmatch 'Virtual|Bluetooth|TAP|VPN'
-                                }
+                                    Where-Object {
+                                        $_.PhysicalAdapter -eq $true -and
+                                        $_.AdapterType -notmatch 'Tunnel|Loopback|Virtual' -and
+                                        $_.Name -notmatch 'Virtual|Bluetooth|TAP|VPN'
+                                    }
 
                                 if ($netAdapters)
                                 {
@@ -1643,7 +1643,7 @@ function Get-SystemInfo
                                             # Find the line number and look for VRAM in subsequent lines
                                             $lineIndex = [array]::IndexOf($displayProfile, $line.Line)
                                             $vramLine = $displayProfile[($lineIndex + 1)..($lineIndex + 10)] |
-                                            Select-String 'VRAM.*:' | Select-Object -First 1
+                                                Select-String 'VRAM.*:' | Select-Object -First 1
 
                                             if ($vramLine)
                                             {
@@ -1706,13 +1706,13 @@ function Get-SystemInfo
                                                 if ($diskInfo_detailed)
                                                 {
                                                     $deviceName = $diskInfo_detailed | Select-String 'Device / Media Name:' |
-                                                    ForEach-Object { ($_ -replace '.*Device / Media Name:\s*', '').Trim() }
+                                                        ForEach-Object { ($_ -replace '.*Device / Media Name:\s*', '').Trim() }
 
                                                     $diskSize = $diskInfo_detailed | Select-String 'Disk Size:' |
-                                                    ForEach-Object { ($_ -replace '.*Disk Size:\s*', '').Trim() }
+                                                        ForEach-Object { ($_ -replace '.*Disk Size:\s*', '').Trim() }
 
                                                     $protocol = $diskInfo_detailed | Select-String 'Protocol:' |
-                                                    ForEach-Object { ($_ -replace '.*Protocol:\s*', '').Trim() }
+                                                        ForEach-Object { ($_ -replace '.*Protocol:\s*', '').Trim() }
 
                                                     if ($deviceName -and $diskSize)
                                                     {
@@ -1754,7 +1754,7 @@ function Get-SystemInfo
                                 {
                                     # Parse audio device names (look for device names under different categories)
                                     $deviceLines = $audioProfile | Select-String '^\s{4}\w.*:$' |
-                                    Where-Object { $_ -notmatch 'Devices:|Audio ID' }
+                                        Where-Object { $_ -notmatch 'Devices:|Audio ID' }
 
                                     if ($deviceLines)
                                     {
@@ -1800,7 +1800,7 @@ function Get-SystemInfo
                                         # Get resolution for this display
                                         $lineIndex = [array]::IndexOf($displayProfile, $line.Line)
                                         $resolutionLine = $displayProfile[($lineIndex + 1)..($lineIndex + 10)] |
-                                        Select-String 'Resolution:' | Select-Object -First 1
+                                            Select-String 'Resolution:' | Select-Object -First 1
 
                                         if ($resolutionLine)
                                         {
@@ -1911,7 +1911,7 @@ function Get-SystemInfo
                                         # Try to get hardware info
                                         $lineIndex = [array]::IndexOf($networkProfile, $line.Line)
                                         $hardwareLine = $networkProfile[($lineIndex + 1)..($lineIndex + 10)] |
-                                        Select-String 'Hardware:' | Select-Object -First 1
+                                            Select-String 'Hardware:' | Select-Object -First 1
 
                                         if ($hardwareLine)
                                         {
@@ -2386,7 +2386,7 @@ function Get-SystemInfo
                                 {
                                     # Get block devices that are disks (not partitions) and not removable
                                     $diskList = lsblk -d -o NAME, SIZE, TYPE, TRAN, MODEL -n 2>$null |
-                                    Where-Object { $_ -match '\bdisk\b' -and $_ -notmatch '\busb\b' }
+                                        Where-Object { $_ -match '\bdisk\b' -and $_ -notmatch '\busb\b' }
 
                                     if ($diskList)
                                     {
@@ -2681,7 +2681,7 @@ function Get-SystemInfo
                                 {
                                     # Try BAT1 or other battery names
                                     $batteries = Get-ChildItem -Path '/sys/class/power_supply' -Directory -ErrorAction SilentlyContinue |
-                                    Where-Object { $_.Name -like 'BAT*' }
+                                        Where-Object { $_.Name -like 'BAT*' }
                                     if ($batteries)
                                     {
                                         $batteryPath = $batteries[0].FullName
@@ -3159,7 +3159,7 @@ function Get-SystemInfo
                             try
                             {
                                 $videoCards = Get-CimInstance -ClassName Win32_VideoController -ErrorAction Stop |
-                                Where-Object { $_.Status -eq 'OK' -or $null -eq $_.Status }
+                                    Where-Object { $_.Status -eq 'OK' -or $null -eq $_.Status }
 
                                 if ($videoCards)
                                 {
@@ -3184,7 +3184,7 @@ function Get-SystemInfo
 
                                     # Set GPUMemoryGB to total memory if available
                                     $totalGpuMemory = ($videoCards | Where-Object { $_.AdapterRAM -gt 0 } |
-                                        Measure-Object -Property AdapterRAM -Sum).Sum
+                                            Measure-Object -Property AdapterRAM -Sum).Sum
                                     if ($totalGpuMemory -gt 0)
                                     {
                                         $systemInfo.GPUMemoryGB = [Math]::Round($totalGpuMemory / 1GB, 2)
@@ -3200,11 +3200,11 @@ function Get-SystemInfo
                             try
                             {
                                 $physicalDisks = Get-CimInstance -ClassName Win32_DiskDrive -ErrorAction Stop |
-                                Where-Object {
-                                    $_.MediaType -notmatch 'Removable' -and
-                                    $_.InterfaceType -notmatch 'USB' -and
-                                    $_.Size -gt 0
-                                }
+                                    Where-Object {
+                                        $_.MediaType -notmatch 'Removable' -and
+                                        $_.InterfaceType -notmatch 'USB' -and
+                                        $_.Size -gt 0
+                                    }
 
                                 if ($physicalDisks)
                                 {
@@ -3230,7 +3230,7 @@ function Get-SystemInfo
                             try
                             {
                                 $audioDevices = Get-CimInstance -ClassName Win32_SoundDevice -ErrorAction Stop |
-                                Where-Object { $_.Status -eq 'OK' -or $null -eq $_.Status }
+                                    Where-Object { $_.Status -eq 'OK' -or $null -eq $_.Status }
 
                                 if ($audioDevices)
                                 {
@@ -3360,11 +3360,11 @@ function Get-SystemInfo
                             try
                             {
                                 $netAdapters = Get-CimInstance -ClassName Win32_NetworkAdapter -ErrorAction Stop |
-                                Where-Object {
-                                    $_.PhysicalAdapter -eq $true -and
-                                    $_.AdapterType -notmatch 'Tunnel|Loopback|Virtual' -and
-                                    $_.Name -notmatch 'Virtual|Bluetooth|TAP|VPN'
-                                }
+                                    Where-Object {
+                                        $_.PhysicalAdapter -eq $true -and
+                                        $_.AdapterType -notmatch 'Tunnel|Loopback|Virtual' -and
+                                        $_.Name -notmatch 'Virtual|Bluetooth|TAP|VPN'
+                                    }
 
                                 if ($netAdapters)
                                 {

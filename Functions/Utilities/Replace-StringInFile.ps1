@@ -1279,12 +1279,12 @@ function Replace-StringInFile
 
                                     # Store match details
                                     $matchDetails.Add([PSCustomObject]@{
-                                        Line = $lineNumber
-                                        Column = $columnNumber
-                                        OldValue = $match.Value
-                                        NewValue = $replacementValue
-                                        LineContent = $lineContent
-                                    })
+                                            Line = $lineNumber
+                                            Column = $columnNumber
+                                            OldValue = $match.Value
+                                            NewValue = $replacementValue
+                                            LineContent = $lineContent
+                                        })
                                 }
 
                                 if ($PreserveCase)

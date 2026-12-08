@@ -71,7 +71,7 @@ Describe 'Sync-Directory' -Tag 'Unit' {
             $TempDest = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath ([System.Guid]::NewGuid().ToString())
 
             { Sync-Directory -Source $NonExistentPath -Destination $TempDest -ErrorAction Stop } |
-            Should-Throw '*does not exist*'
+                Should-Throw '*does not exist*'
         }
 
         It 'Should accept tilde expansion in paths' {
@@ -107,7 +107,7 @@ Describe 'Sync-Directory' -Tag 'Unit' {
                 New-Item -ItemType Directory -Path $TempPath -Force | Out-Null
 
                 { Sync-Directory -Source $TempPath -Destination $TempPath -DryRun -ErrorAction Stop } |
-                Should-Throw '*same directory*'
+                    Should-Throw '*same directory*'
             }
             finally
             {
@@ -124,7 +124,7 @@ Describe 'Sync-Directory' -Tag 'Unit' {
                 New-Item -ItemType Directory -Path $TestSource -Force | Out-Null
 
                 { Sync-Directory -Source $TestSource -Destination $TestDest -DryRun -ErrorAction Stop } |
-                Should-Throw '*Destination cannot be inside source*'
+                    Should-Throw '*Destination cannot be inside source*'
             }
             finally
             {
@@ -141,7 +141,7 @@ Describe 'Sync-Directory' -Tag 'Unit' {
                 New-Item -ItemType Directory -Path $TestSource -Force | Out-Null
 
                 { Sync-Directory -Source $TestSource -Destination $TestDest -Delete -DryRun -ErrorAction Stop } |
-                Should-Throw '*Source cannot be inside destination when -Delete is used*'
+                    Should-Throw '*Source cannot be inside destination when -Delete is used*'
             }
             finally
             {
@@ -159,7 +159,7 @@ Describe 'Sync-Directory' -Tag 'Unit' {
                 'file destination' | Out-File -FilePath $TestDestFile
 
                 { Sync-Directory -Source $TestSource -Destination $TestDestFile -DryRun -ErrorAction Stop } |
-                Should-Throw '*exists as a file*'
+                    Should-Throw '*exists as a file*'
             }
             finally
             {
@@ -471,7 +471,7 @@ Describe 'Sync-Directory' -Tag 'Unit' {
                 'test' | Out-File (Join-Path -Path $TestSource -ChildPath 'test.txt')
 
                 { Sync-Directory -Source $TestSource -Destination $TestDest -ThreadCount 0 -DryRun -ErrorAction Stop } |
-                Should-Throw
+                    Should-Throw
             }
             finally
             {
@@ -518,12 +518,12 @@ Describe 'Sync-Directory' -Tag 'Unit' {
 
                 $VerboseMessages = @()
                 Sync-Directory -Source $TestSource -Destination $TestDest -DryRun -Verbose 4>&1 |
-                ForEach-Object {
-                    if ($_ -is [System.Management.Automation.VerboseRecord])
-                    {
-                        $VerboseMessages += $_.Message
+                    ForEach-Object {
+                        if ($_ -is [System.Management.Automation.VerboseRecord])
+                        {
+                            $VerboseMessages += $_.Message
+                        }
                     }
-                }
 
                 $VerboseMessages | Should -Not -BeNullOrEmpty
                 $VerboseMessages -join ' ' | Should-MatchString 'Starting Sync-Directory'

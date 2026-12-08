@@ -382,7 +382,7 @@ if (-not (Get-Variable -Name $helperVariableName -Scope Script -ErrorAction Sile
 
     $script:PwshProfileGitHubConfigurationHelpers.GetGhCommand = {
         return Get-Command -Name 'gh' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-        Select-Object -First 1
+            Select-Object -First 1
     }
 
     $script:PwshProfileGitHubConfigurationHelpers.GetResolvedCommandPath = {
@@ -619,7 +619,7 @@ if (-not (Get-Variable -Name $helperVariableName -Scope Script -ErrorAction Sile
 
     $script:PwshProfileGitHubConfigurationHelpers.ResolveCurrentRepository = {
         $gitCommand = Get-Command -Name 'git' -CommandType Application, ExternalScript -ErrorAction SilentlyContinue |
-        Select-Object -First 1
+            Select-Object -First 1
 
         if (-not $gitCommand)
         {

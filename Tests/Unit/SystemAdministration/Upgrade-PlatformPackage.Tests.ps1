@@ -174,11 +174,11 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             [System.IO.File]::WriteAllText($childScriptPath, $childScript, [System.Text.UTF8Encoding]::new($false))
 
             $powerShellCommand = Get-Command -Name 'pwsh' -CommandType Application -ErrorAction SilentlyContinue |
-            Select-Object -First 1
+                Select-Object -First 1
             if (-not $powerShellCommand)
             {
                 $powerShellCommand = Get-Command -Name 'powershell' -CommandType Application -ErrorAction SilentlyContinue |
-                Select-Object -First 1
+                    Select-Object -First 1
             }
 
             $powerShellCommand | Should -Not -BeNullOrEmpty
@@ -195,7 +195,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
 
                 $childOutput = @(
                     & $powerShellCommand.Source -NoLogo -NoProfile -File $childScriptPath 2>&1 |
-                    ForEach-Object { "$_" }
+                        ForEach-Object { "$_" }
                 )
                 $childExitCode = $LASTEXITCODE
             }
@@ -488,7 +488,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             $result.Upgraded | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C8) NAVIGATION" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C2) RETURN" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "Keys: Space select  Enter upgrade  V details  A toggle all  F: [all]" } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  Enter upgrade  V details  A toggle all  F: [all]' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "1-1 of 1 visible  $([char]0x00B7)  1 total  $([char]0x00B7)  0 selected" } -Times 1
             $escapeCharacter = [String][Char]27
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[38;5;37m" } -Times 1
@@ -852,11 +852,11 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             $limit = [Math]::Max(60, $limit)
             $tableLines = @(
                 $script:HostOutput |
-                ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' } |
-                Where-Object {
-                    $_ -match '^\s+Sel\s+RmOld\s+UI\s+' -or
-                    $_ -match '^[> ] \[[ x]\] \[[ U]\]\s+\[[ I]\]\s+'
-                }
+                    ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' } |
+                    Where-Object {
+                        $_ -match '^\s+Sel\s+RmOld\s+UI\s+' -or
+                        $_ -match '^[> ] \[[ x]\] \[[ U]\]\s+\[[ I]\]\s+'
+                    }
             )
 
             $tableLines.Count | Should-BeGreaterThan 1

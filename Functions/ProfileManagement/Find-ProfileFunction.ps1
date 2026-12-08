@@ -130,18 +130,18 @@ function Find-ProfileFunction
                 }
 
                 $completions |
-                Where-Object { $_ -like "$wordToComplete*" } |
-                Sort-Object -Unique |
-                ForEach-Object {
-                    if ($_ -match '\s')
-                    {
-                        [System.Management.Automation.CompletionResult]::new("'$_'", $_, 'ParameterValue', $_)
+                    Where-Object { $_ -like "$wordToComplete*" } |
+                    Sort-Object -Unique |
+                    ForEach-Object {
+                        if ($_ -match '\s')
+                        {
+                            [System.Management.Automation.CompletionResult]::new("'$_'", $_, 'ParameterValue', $_)
+                        }
+                        else
+                        {
+                            [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
+                        }
                     }
-                    else
-                    {
-                        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
-                    }
-                }
             })]
         [string[]]$Category,
 
@@ -239,10 +239,10 @@ function Find-ProfileFunction
                 if (-not $matched)
                 {
                     $matched = $allFolders |
-                    Where-Object {
-                        (($_ -creplace '([A-Z])', ' $1').Trim()).ToLowerInvariant() -eq $catLower
-                    } |
-                    Select-Object -First 1
+                        Where-Object {
+                            (($_ -creplace '([A-Z])', ' $1').Trim()).ToLowerInvariant() -eq $catLower
+                        } |
+                        Select-Object -First 1
                 }
 
                 if ($matched)
@@ -452,7 +452,7 @@ function Find-ProfileFunction
         try
         {
             $functionFiles = Get-ChildItem -Path $functionsPath -Filter '*-*.ps1' -File -Recurse |
-            Where-Object { $_.FullName -notmatch '[\\/]Private[\\/]' }
+                Where-Object { $_.FullName -notmatch '[\\/]Private[\\/]' }
 
             if ($resolvedCategories.Count -gt 0)
             {
@@ -547,8 +547,8 @@ function Find-ProfileFunction
             }
 
             $rankedResults = $results |
-            Sort-Object -Property @{ Expression = 'Score'; Descending = $true }, @{ Expression = 'Name'; Descending = $false } |
-            Select-Object -First $Top
+                Sort-Object -Property @{ Expression = 'Score'; Descending = $true }, @{ Expression = 'Name'; Descending = $false } |
+                Select-Object -First $Top
 
             $rankedResults
         }
