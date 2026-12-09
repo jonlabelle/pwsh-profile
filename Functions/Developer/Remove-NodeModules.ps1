@@ -27,7 +27,7 @@ function Remove-NodeModules
 
     .PARAMETER Recurse
         When specified, searches for projects in subdirectories. Without this switch, only the
-        specified path is inspected.
+        specified path is inspected. Recursive searches skip directory links.
 
     .PARAMETER WhatIf
         Shows what would be removed without actually removing anything.
@@ -68,7 +68,8 @@ function Remove-NodeModules
 
     .OUTPUTS
         [PSCustomObject]
-        Returns an object with summary information about the operation:
+        Returns one summary object on the success stream when the command completes,
+        including when the search finds no projects. The object contains:
         - TotalProjectsFound: Number of Node.js projects discovered
         - FoldersRemoved: Number of folders successfully removed
         - TotalSpaceFreed: Total disk space freed (unless -NoSizeCalculation is specified)
@@ -111,6 +112,10 @@ function Remove-NodeModules
     begin
     {
         Write-Verbose 'Starting node_modules cleanup'
+        if (-not (Get-Variable -Name 'PwshProfileNodeProjectDiscovery' -Scope Script -ErrorAction SilentlyContinue))
+        {
+            . (Join-Path -Path $PSScriptRoot -ChildPath 'Private/NodeProjectDiscovery.ps1')
+        }
 
         # Statistics tracking
         $stats = @{
@@ -118,109 +123,6 @@ function Remove-NodeModules
             FoldersRemoved = 0
             TotalSpaceFreed = [int64]0
             Errors = 0
-        }
-
-        # Project file pattern
-        $projectPattern = 'package.json'
-
-        # Build exclusion lists for search (node_modules is always skipped)
-        $searchExcludedDirectories = @()
-        if ($ExcludeDirectory -and $ExcludeDirectory.Count -gt 0)
-        {
-            $searchExcludedDirectories += $ExcludeDirectory
-        }
-        $searchExcludedDirectories = @(
-            $searchExcludedDirectories |
-                Where-Object { $_ } |
-                Select-Object -Unique
-        )
-
-        $recursionExcludedDirectories = @(
-            ($searchExcludedDirectories + 'node_modules') |
-                Where-Object { $_ } |
-                Select-Object -Unique
-        )
-
-        if ($recursionExcludedDirectories -and $recursionExcludedDirectories.Count -gt 0)
-        {
-            Write-Verbose "Excluding directories from search: $($recursionExcludedDirectories -join ', ')"
-        }
-
-        function Test-IsExcludedPath
-        {
-            param(
-                [String]$FilePath,
-                [String[]]$ExcludedDirs
-            )
-
-            foreach ($excludeDir in $ExcludedDirs)
-            {
-                $escaped = [regex]::Escape([System.IO.Path]::DirectorySeparatorChar + $excludeDir + [System.IO.Path]::DirectorySeparatorChar)
-                $escapedEnd = [regex]::Escape([System.IO.Path]::DirectorySeparatorChar + $excludeDir + '$')
-                if ($FilePath -match $escaped -or $FilePath -match $escapedEnd)
-                {
-                    return $true
-                }
-            }
-            return $false
-        }
-
-        function Get-NodeProjectDirectories
-        {
-            param(
-                [String]$RootPath,
-                [String]$ProjectFileName,
-                [String[]]$ExcludedDirs,
-                [Switch]$Recurse
-            )
-
-            $projectDirectories = New-Object System.Collections.Generic.List[string]
-            $directoriesToScan = [System.Collections.Generic.Stack[string]]::new()
-
-            if ($ExcludedDirs -and (Test-IsExcludedPath -FilePath $RootPath -ExcludedDirs $ExcludedDirs))
-            {
-                Write-Verbose "Skipping excluded path: $RootPath"
-                return $projectDirectories
-            }
-
-            $directoriesToScan.Push($RootPath)
-
-            while ($directoriesToScan.Count -gt 0)
-            {
-                $currentDir = $directoriesToScan.Pop()
-
-                $projectFilePath = Join-Path -Path $currentDir -ChildPath $ProjectFileName
-                if (Test-Path -Path $projectFilePath -PathType Leaf -ErrorAction SilentlyContinue)
-                {
-                    $projectDirectories.Add($currentDir)
-                }
-
-                if ($Recurse)
-                {
-                    try
-                    {
-                        $childDirectories = Get-ChildItem -Path $currentDir -Directory -ErrorAction SilentlyContinue
-                    }
-                    catch
-                    {
-                        Write-Verbose "Could not enumerate directories in: $currentDir"
-                        Write-Verbose "Error details: $($_.Exception)"
-                        continue
-                    }
-
-                    foreach ($childDir in $childDirectories)
-                    {
-                        if ($ExcludedDirs -and (Test-IsExcludedPath -FilePath $childDir.FullName -ExcludedDirs $ExcludedDirs))
-                        {
-                            continue
-                        }
-
-                        $directoriesToScan.Push($childDir.FullName)
-                    }
-                }
-            }
-
-            return $projectDirectories
         }
     }
 
@@ -230,8 +132,10 @@ function Remove-NodeModules
         {
             # Resolve and validate the path
             $resolvedPath = $PSCmdlet.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+            $rootDirectories = @(Get-Item -Path $resolvedPath -Force -ErrorAction SilentlyContinue |
+                    Where-Object { $_.PSProvider.Name -eq 'FileSystem' -and $_.PSIsContainer })
 
-            if (-not (Test-Path -Path $resolvedPath -PathType Container))
+            if ($rootDirectories.Count -eq 0)
             {
                 Write-Error "Path not found or is not a directory: $resolvedPath"
                 return
@@ -239,11 +143,14 @@ function Remove-NodeModules
 
             Write-Verbose "Searching for Node.js projects in: $resolvedPath"
 
-            $projectDirectories = Get-NodeProjectDirectories -RootPath $resolvedPath -ProjectFileName $projectPattern -ExcludedDirs $recursionExcludedDirectories -Recurse:$Recurse.IsPresent
+            $projectDirectories = @(foreach ($rootDirectory in $rootDirectories)
+                {
+                    & $script:PwshProfileNodeProjectDiscovery -RootPath $rootDirectory.FullName -ExcludeDirectory $ExcludeDirectory -Recurse:$Recurse
+                })
 
-            if (-not $projectDirectories -or $projectDirectories.Count -eq 0)
+            if ($projectDirectories.Count -eq 0)
             {
-                Write-Host 'No Node.js project files found in the specified path.' -ForegroundColor Yellow
+                Write-Warning "No Node.js project files found in '$resolvedPath'."
                 return
             }
 
@@ -258,9 +165,9 @@ function Remove-NodeModules
                 # Look for node_modules folder in the project directory
                 $nodeModulesPath = Join-Path -Path $projectDir -ChildPath 'node_modules'
 
-                if (Test-Path -Path $nodeModulesPath -PathType Container)
+                if (Test-Path -LiteralPath $nodeModulesPath -PathType Container)
                 {
-                    $folder = Get-Item -Path $nodeModulesPath
+                    $folder = Get-Item -LiteralPath $nodeModulesPath
 
                     try
                     {
@@ -271,7 +178,7 @@ function Remove-NodeModules
                             try
                             {
                                 $getSizeParams = @{
-                                    Path = $folder.FullName
+                                    LiteralPath = $folder.FullName
                                     Recurse = $true
                                     File = $true
                                     ErrorAction = 'SilentlyContinue'
@@ -296,7 +203,7 @@ function Remove-NodeModules
                         {
                             # Remove the folder
                             $removeParams = @{
-                                Path = $folder.FullName
+                                LiteralPath = $folder.FullName
                                 Recurse = $true
                                 Force = $true
                                 ErrorAction = 'Stop'

@@ -91,6 +91,7 @@
 - [`Remove-GitIgnoredFile`](../Functions/Developer/Remove-GitIgnoredFile.ps1) - Removes ignored and optionally untracked files from a Git repository.
 - [`Remove-NodeModules`](../Functions/Developer/Remove-NodeModules.ps1) - Removes `node_modules` folders from Node.js project directories.
 - [`Remove-PythonArtifact`](../Functions/Developer/Remove-PythonArtifact.ps1) - Removes Python build, test, environment, and cache artifacts from project directories.
+- [`Reset-NodeModules`](../Functions/Developer/Reset-NodeModules.ps1) - Reinstalls npm dependencies after removing `node_modules`. Useful for monorepos.
 - [`Set-GitHubRepositoryTopic`](../Functions/Developer/Set-GitHubRepositoryTopic.ps1) - Ensures one or more GitHub repository topics are present.
 - [`Set-GitHubSecret`](../Functions/Developer/Set-GitHubSecret.ps1) - Creates or updates a GitHub secret at repository, environment, organization, or user scope.
 - [`Set-GitHubVariable`](../Functions/Developer/Set-GitHubVariable.ps1) - Creates or updates a GitHub configuration variable at repository, environment, or organization scope.
