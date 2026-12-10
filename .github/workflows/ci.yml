@@ -5,14 +5,16 @@ on:
     branches: [main]
     paths-ignore:
       - "**.md"
-      - ".vscode/**"
+      - ".vscode/launch.json"
+      - ".vscode/tasks.json"
       - "resources/**"
   pull_request:
     branches: [main]
     types: [opened, reopened, synchronize]
     paths-ignore:
       - "**.md"
-      - ".vscode/**"
+      - ".vscode/launch.json"
+      - ".vscode/tasks.json"
       - "resources/**"
   workflow_dispatch:
     inputs:
@@ -45,6 +47,21 @@ permissions:
   contents: read
 
 jobs:
+  check-formatting:
+    name: Check PowerShell formatting
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Git repository
+        uses: actions/checkout@main
+
+      - name: Install PSScriptAnalyzer module
+        shell: pwsh
+        run: Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -ErrorAction Stop
+
+      - name: Check formatting
+        shell: pwsh
+        run: ./.vscode/Format-Project.ps1
+
   psscriptanalyzer-sarif:
     name: Publish PSScriptAnalyzer results
     runs-on: ubuntu-latest
@@ -73,6 +90,7 @@ jobs:
 
   powershell-core:
     name: Build on ${{ matrix.platform }} (pwsh)
+    needs: [psscriptanalyzer-sarif, check-formatting]
     if: github.event_name != 'workflow_dispatch' || inputs.powershell-core
     runs-on: ${{ matrix.platform }}
     strategy:
@@ -151,6 +169,7 @@ jobs:
 
   powershell-desktop:
     name: Build on windows-latest (powershell)
+    needs: [psscriptanalyzer-sarif, check-formatting]
     if: github.event_name != 'workflow_dispatch' || inputs.powershell-desktop
     runs-on: windows-latest
 

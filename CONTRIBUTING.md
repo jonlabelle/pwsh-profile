@@ -14,7 +14,7 @@ Thanks for your interest in contributing! This guide will help you get started.
 
 ### Prerequisites
 
-- PowerShell Desktop 5.1+ (Windows) or PowerShell Core 6.2+ (all platforms)
+- PowerShell Desktop 5.1+ (Windows) or PowerShell Core (all platforms)
 - `git` (for version control and profile updates)
 - `pester` (for testing) - installed via `dev-requirements.ps1`
 
@@ -311,12 +311,12 @@ The following rules are suppressed (see [PSScriptAnalyzerSettings.psd1](PSScript
 
 ### CI Pipeline
 
-Your PR will automatically run:
+CI first runs `pwsh -NoProfile -File ./.vscode/Format-Project.ps1` to check formatting without modifying files.
+If any files need formatting, use **pwsh: Apply Formatting** locally.
+After formatting passes, CI runs the **PSScriptAnalyzer SARIF** job. Only if that job succeeds can the platform jobs run in parallel:
 
-- **PSScriptAnalyzer** - Code quality checks
-- **Pester tests** - Unit and integration tests on:
-  - PowerShell Core on macOS, Ubuntu, Windows
-  - PowerShell Desktop 5.1 on Windows (Windows only)
+- **PowerShell Core** - Code analysis and Pester tests on macOS, Ubuntu, and Windows.
+- **PowerShell Desktop 5.1** - Code analysis and Pester tests on Windows.
 
 All checks must pass before merging.
 
