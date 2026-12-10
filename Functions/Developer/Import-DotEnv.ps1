@@ -651,12 +651,12 @@ function Import-DotEnv
 }
 
 # Create 'dotenv' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'dotenv' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'dotenv' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'dotenv' alias for Import-DotEnv"
-        Set-Alias -Name 'dotenv' -Value 'Import-DotEnv' -Force -ErrorAction Stop
+        Set-Alias -Name 'dotenv' -Value 'Import-DotEnv' -ErrorAction Stop
     }
     catch
     {

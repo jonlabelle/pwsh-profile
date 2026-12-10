@@ -1785,12 +1785,12 @@ function Replace-StringInFile
 }
 
 # Create 'sarep' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'sarep' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'sarep' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'sarep' alias for Replace-StringInFile"
-        Set-Alias -Name 'sarep' -Value 'Replace-StringInFile' -Force -ErrorAction Stop
+        Set-Alias -Name 'sarep' -Value 'Replace-StringInFile' -ErrorAction Stop
     }
     catch
     {

@@ -269,12 +269,12 @@ function Get-WhichCommand
 }
 
 # Create 'which' alias only if the native which command doesn't exist
-if (-not (Get-Command -Name 'which' -CommandType Application -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'which' -CommandType Application -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'which' alias for Get-WhichCommand"
-        Set-Alias -Name 'which' -Value 'Get-WhichCommand' -Force -ErrorAction Stop
+        Set-Alias -Name 'which' -Value 'Get-WhichCommand' -ErrorAction Stop
     }
     catch
     {

@@ -1266,12 +1266,12 @@ function Search-FileContent
 }
 
 # Create 'search' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'search' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'search' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'search' alias for Search-FileContent"
-        Set-Alias -Name 'search' -Value 'Search-FileContent' -Force -ErrorAction Stop
+        Set-Alias -Name 'search' -Value 'Search-FileContent' -ErrorAction Stop
     }
     catch
     {

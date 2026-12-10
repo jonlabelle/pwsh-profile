@@ -633,12 +633,12 @@ function Invoke-SqlFluff
 }
 
 # Create 'format-sql' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'format-sql' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'format-sql' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'format-sql' alias for Invoke-SqlFluff"
-        Set-Alias -Name 'format-sql' -Value 'Invoke-SqlFluff' -Force -ErrorAction Stop
+        Set-Alias -Name 'format-sql' -Value 'Invoke-SqlFluff' -ErrorAction Stop
     }
     catch
     {

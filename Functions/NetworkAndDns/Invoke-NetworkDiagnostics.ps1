@@ -1672,12 +1672,12 @@
 }
 
 # Create alias 'netdiag' if it doesn't conflict
-if (-not (Get-Command -Name 'netdiag' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'netdiag' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'netdiag' alias for Invoke-NetworkDiagnostics"
-        Set-Alias -Name 'netdiag' -Value 'Invoke-NetworkDiagnostics' -Force -ErrorAction Stop
+        Set-Alias -Name 'netdiag' -Value 'Invoke-NetworkDiagnostics' -ErrorAction Stop
     }
     catch
     {

@@ -498,12 +498,12 @@ function New-RandomString
 }
 
 # Create 'New-Password' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'New-Password' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'New-Password' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'New-Password' alias for New-RandomString"
-        Set-Alias -Name 'New-Password' -Value 'New-RandomString' -Force -ErrorAction Stop
+        Set-Alias -Name 'New-Password' -Value 'New-RandomString' -ErrorAction Stop
     }
     catch
     {

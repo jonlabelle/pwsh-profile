@@ -487,12 +487,12 @@ function Invoke-Magika
 }
 
 # Create 'detect-file' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'detect-file' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'detect-file' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'detect-file' alias for Invoke-Magika"
-        Set-Alias -Name 'detect-file' -Value 'Invoke-Magika' -Force -ErrorAction Stop
+        Set-Alias -Name 'detect-file' -Value 'Invoke-Magika' -ErrorAction Stop
     }
     catch
     {

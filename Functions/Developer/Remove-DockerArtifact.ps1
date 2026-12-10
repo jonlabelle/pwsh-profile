@@ -660,12 +660,12 @@ function Remove-DockerArtifact
 }
 
 # Create 'docker-prune' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'docker-prune' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'docker-prune' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'docker-prune' alias for Remove-DockerArtifact"
-        Set-Alias -Name 'docker-prune' -Value 'Remove-DockerArtifact' -Force -ErrorAction Stop
+        Set-Alias -Name 'docker-prune' -Value 'Remove-DockerArtifact' -ErrorAction Stop
     }
     catch
     {

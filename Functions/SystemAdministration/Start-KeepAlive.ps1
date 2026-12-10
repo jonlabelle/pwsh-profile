@@ -756,12 +756,12 @@ function Start-KeepAlive
 }
 
 # Create alias 'ska' if it doesn't conflict
-if (-not (Get-Command -Name 'ska' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'ska' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'ska' alias for Start-KeepAlive"
-        Set-Alias -Name 'ska' -Value 'Start-KeepAlive' -Force -ErrorAction Stop
+        Set-Alias -Name 'ska' -Value 'Start-KeepAlive' -ErrorAction Stop
     }
     catch
     {

@@ -698,12 +698,12 @@
 }
 
 # Create 'decode-jwt' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'decode-jwt' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'decode-jwt' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'decode-jwt' alias for ConvertFrom-JwtToken"
-        Set-Alias -Name 'decode-jwt' -Value 'ConvertFrom-JwtToken' -Force -ErrorAction Stop
+        Set-Alias -Name 'decode-jwt' -Value 'ConvertFrom-JwtToken' -ErrorAction Stop
     }
     catch
     {

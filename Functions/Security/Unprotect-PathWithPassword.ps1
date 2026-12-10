@@ -487,12 +487,12 @@ function Unprotect-PathWithPassword
 }
 
 # Create 'decrypt' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'decrypt' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'decrypt' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'decrypt' alias for Unprotect-PathWithPassword"
-        Set-Alias -Name 'decrypt' -Value 'Unprotect-PathWithPassword' -Force -ErrorAction Stop
+        Set-Alias -Name 'decrypt' -Value 'Unprotect-PathWithPassword' -ErrorAction Stop
     }
     catch
     {

@@ -379,18 +379,20 @@ pwsh -NoProfile -Command ". ./Functions/YourFunction.ps1; Test-YourFunction -Ver
 
 ### Creating Aliases
 
-Aliases for functions should go at the very end of the function, in the same file. The active environment must be checked to ensure existing command or alias names are not overwritten.
+Place alias registration at the end of the same file, after the function definition. Guard it with `Get-Command -Name '<alias>' -ErrorAction Ignore` so an existing command keeps the name and an expected miss stays out of `$Error`.
 
-This example is from `Get-WhichCommand` that will create the alias `which` only if it does not already exist:
+Call `Set-Alias` with `-ErrorAction Stop` inside `try`/`catch`. Omit `-Force` and report registration failures with `Write-Warning`.
+
+`Get-WhichCommand` filters the lookup with `-CommandType Application` so a native `which` executable takes precedence.
 
 ```powershell
 # Create 'which' alias only if the native which command doesn't exist
-if (-not (Get-Command -Name 'which' -CommandType Application -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'which' -CommandType Application -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'which' alias for Get-WhichCommand"
-        Set-Alias -Name 'which' -Value 'Get-WhichCommand' -Force -ErrorAction Stop
+        Set-Alias -Name 'which' -Value 'Get-WhichCommand' -ErrorAction Stop
     }
     catch
     {
@@ -399,10 +401,7 @@ if (-not (Get-Command -Name 'which' -CommandType Application -ErrorAction Silent
 }
 ```
 
-> [!Important]
-> We use `Get-Command` (instead of `Get-Alias`) to check for native `which` commands (e.g., on Linux or macOS). If such commands exist, the alias will not be created, preventing conflicts.
-
-`Get-Command` searches for all command types in PowerShell:
+The default `Get-Command` lookup checks across PowerShell command types.
 
 - `Alias` - Existing aliases
 - `Function` - PowerShell functions (including profile functions)

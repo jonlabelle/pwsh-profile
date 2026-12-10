@@ -528,12 +528,12 @@ function ConvertTo-Markdown
 }
 
 # Create 'url2markdown' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'url2markdown' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'url2markdown' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'url2markdown' alias for ConvertTo-Markdown"
-        Set-Alias -Name 'url2markdown' -Value 'ConvertTo-Markdown' -Force -ErrorAction Stop
+        Set-Alias -Name 'url2markdown' -Value 'ConvertTo-Markdown' -ErrorAction Stop
     }
     catch
     {

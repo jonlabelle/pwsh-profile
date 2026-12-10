@@ -731,12 +731,12 @@ function Extract-Archive
 }
 
 # Create alias 'extract' if it doesn't conflict
-if (-not (Get-Command -Name 'extract' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'extract' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'extract' alias for Extract-Archive"
-        Set-Alias -Name 'extract' -Value 'Extract-Archive' -Force -ErrorAction Stop
+        Set-Alias -Name 'extract' -Value 'Extract-Archive' -ErrorAction Stop
     }
     catch
     {

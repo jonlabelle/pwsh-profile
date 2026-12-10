@@ -411,12 +411,12 @@ function ConvertTo-UrlSlug
 }
 
 # Create 'slug' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'slug' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'slug' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'slug' alias for ConvertTo-UrlSlug"
-        Set-Alias -Name 'slug' -Value 'ConvertTo-UrlSlug' -Force -ErrorAction Stop
+        Set-Alias -Name 'slug' -Value 'ConvertTo-UrlSlug' -ErrorAction Stop
     }
     catch
     {

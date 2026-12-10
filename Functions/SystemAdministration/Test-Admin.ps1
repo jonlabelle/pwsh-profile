@@ -296,12 +296,12 @@ function Test-Admin
     return $false
 }
 
-if (-not (Get-Command -Name 'Test-Root' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'Test-Root' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'Test-Root' alias for Test-Admin"
-        Set-Alias -Name 'Test-Root' -Value 'Test-Admin' -Force -ErrorAction Stop
+        Set-Alias -Name 'Test-Root' -Value 'Test-Admin' -ErrorAction Stop
     }
     catch
     {
@@ -309,12 +309,12 @@ if (-not (Get-Command -Name 'Test-Root' -ErrorAction SilentlyContinue))
     }
 }
 
-if (-not (Get-Command -Name 'Test-Sudo' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'Test-Sudo' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'Test-Sudo' alias for Test-Admin"
-        Set-Alias -Name 'Test-Sudo' -Value 'Test-Admin' -Force -ErrorAction Stop
+        Set-Alias -Name 'Test-Sudo' -Value 'Test-Admin' -ErrorAction Stop
     }
     catch
     {

@@ -566,12 +566,12 @@ function Find-ProfileFunction
 }
 
 # Create alias 'Search-ProfileFunction' if it doesn't conflict
-if (-not (Get-Command -Name 'Search-ProfileFunction' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'Search-ProfileFunction' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'Search-ProfileFunction' alias for Find-ProfileFunction"
-        Set-Alias -Name 'Search-ProfileFunction' -Value 'Find-ProfileFunction' -Force -ErrorAction Stop
+        Set-Alias -Name 'Search-ProfileFunction' -Value 'Find-ProfileFunction' -ErrorAction Stop
     }
     catch
     {

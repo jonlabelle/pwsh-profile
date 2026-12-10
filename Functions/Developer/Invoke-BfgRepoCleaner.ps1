@@ -426,12 +426,12 @@ function Invoke-BfgRepoCleaner
 }
 
 # Create 'bfg' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'bfg' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'bfg' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'bfg' alias for Invoke-BfgRepoCleaner"
-        Set-Alias -Name 'bfg' -Value 'Invoke-BfgRepoCleaner' -Force -ErrorAction Stop
+        Set-Alias -Name 'bfg' -Value 'Invoke-BfgRepoCleaner' -ErrorAction Stop
     }
     catch
     {

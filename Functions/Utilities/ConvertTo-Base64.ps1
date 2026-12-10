@@ -183,12 +183,12 @@ function ConvertTo-Base64
 }
 
 # Create 'encode-base64' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'encode-base64' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'encode-base64' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'encode-base64' alias for ConvertTo-Base64"
-        Set-Alias -Name 'encode-base64' -Value 'ConvertTo-Base64' -Force -ErrorAction Stop
+        Set-Alias -Name 'encode-base64' -Value 'ConvertTo-Base64' -ErrorAction Stop
     }
     catch
     {

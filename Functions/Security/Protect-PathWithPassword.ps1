@@ -444,12 +444,12 @@ function Protect-PathWithPassword
 }
 
 # Create 'encrypt' alias only if it doesn't already exist
-if (-not (Get-Command -Name 'encrypt' -ErrorAction SilentlyContinue))
+if (-not (Get-Command -Name 'encrypt' -ErrorAction Ignore))
 {
     try
     {
         Write-Verbose "Creating 'encrypt' alias for Protect-PathWithPassword"
-        Set-Alias -Name 'encrypt' -Value 'Protect-PathWithPassword' -Force -ErrorAction Stop
+        Set-Alias -Name 'encrypt' -Value 'Protect-PathWithPassword' -ErrorAction Stop
     }
     catch
     {
