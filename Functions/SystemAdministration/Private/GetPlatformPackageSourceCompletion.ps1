@@ -17,11 +17,6 @@ function Get-PlatformPackageSourceCompletion
     {
         try
         {
-            if (-not (Get-Command -Name Get-PlatformPackage -ErrorAction SilentlyContinue))
-            {
-                . (Join-Path -Path $PSScriptRoot -ChildPath '../Get-PlatformPackage.ps1')
-            }
-
             $query = [Ordered]@{ SkipDescriptionEnrichment = $true; ErrorAction = 'Stop'; WarningAction = 'SilentlyContinue' }
             foreach ($parameterName in @('PackageManager', 'Name', 'ExcludePackage', 'ExplicitOnly'))
             {
@@ -51,6 +46,11 @@ function Get-PlatformPackageSourceCompletion
             }
             else
             {
+                if (-not (Test-Path -LiteralPath 'Function:\Get-PlatformPackage'))
+                {
+                    . (Join-Path -Path $PSScriptRoot -ChildPath '../Get-PlatformPackage.ps1')
+                }
+
                 $sources = @(Get-PlatformPackage @query | ForEach-Object { "$($_.Source)".Trim() })
                 $script:PlatformPackageSourceCompletionCache[$cacheKey] = [PSCustomObject]@{
                     ExpiresAt = [DateTime]::UtcNow.AddMinutes(1)

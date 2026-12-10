@@ -180,13 +180,13 @@ function Find-PlatformPackage
         $packageThemeCritical = $packageThemeEscape + '[91m'
         $packageThemeReset = $packageThemeEscape + '[0m'
 
-        if (-not (Get-Command -Name GetPlatformPackagePickerEmptyState -ErrorAction SilentlyContinue))
+        if (-not (Test-Path -LiteralPath 'Function:\GetPlatformPackagePickerEmptyState'))
         {
             $pickerEmptyStatePath = Join-Path -Path $PSScriptRoot -ChildPath 'Private/GetPlatformPackagePickerEmptyState.ps1'
             . $pickerEmptyStatePath
         }
 
-        if (-not (Get-Command -Name GetPlatformPackagePickerSelectionBar -ErrorAction SilentlyContinue))
+        if (-not (Test-Path -LiteralPath 'Function:\GetPlatformPackagePickerSelectionBar'))
         {
             $pickerSelectionBarPath = Join-Path -Path $PSScriptRoot -ChildPath 'Private/GetPlatformPackagePickerSelectionBar.ps1'
             . $pickerSelectionBarPath
@@ -236,7 +236,7 @@ function Find-PlatformPackage
                 [String]$RelativePath
             )
 
-            if (-not (Get-Command -Name $FunctionName -ErrorAction SilentlyContinue))
+            if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
             {
                 Write-Verbose "$FunctionName is required - attempting to load it"
 

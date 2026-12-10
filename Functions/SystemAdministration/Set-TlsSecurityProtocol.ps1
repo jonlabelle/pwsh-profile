@@ -94,7 +94,7 @@ function Set-TlsSecurityProtocol
     {
         Write-Verbose "Starting TLS security protocol configuration (Protocol: $Protocol)"
 
-        if (-not (Get-Command -Name 'Get-TlsSecurityProtocol' -CommandType Function -ErrorAction SilentlyContinue))
+        if (-not (Test-Path -LiteralPath 'Function:\Get-TlsSecurityProtocol'))
         {
             $getTlsSecurityProtocolPath = Join-Path -Path $PSScriptRoot -ChildPath 'Get-TlsSecurityProtocol.ps1'
             if (-not (Test-Path -LiteralPath $getTlsSecurityProtocolPath))

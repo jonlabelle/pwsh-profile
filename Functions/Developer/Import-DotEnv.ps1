@@ -273,7 +273,7 @@ function Import-DotEnv
                 [String]$RelativePath
             )
 
-            if (-not (Get-Command -Name $FunctionName -ErrorAction SilentlyContinue))
+            if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
             {
                 Write-Verbose "$FunctionName is required - attempting to load it"
 
@@ -327,7 +327,7 @@ function Import-DotEnv
         # Load Invoke-ElevatedCommand if needed for Machine scope
         if ($Scope -eq 'Machine' -and $script:IsWindowsPlatform)
         {
-            Import-DependencyIfNeeded -FunctionName 'Invoke-ElevatedCommand' -RelativePath '..\SystemAdministration\Invoke-ElevatedCommand.ps1'
+            . Import-DependencyIfNeeded -FunctionName 'Invoke-ElevatedCommand' -RelativePath '..\SystemAdministration\Invoke-ElevatedCommand.ps1'
         }
 
         $loadedVariables = [System.Collections.ArrayList]::new()

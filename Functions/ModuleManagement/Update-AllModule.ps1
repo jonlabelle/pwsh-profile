@@ -209,7 +209,7 @@ function Update-AllModule
                 [String]$RelativePath
             )
 
-            if (-not (Get-Command -Name $FunctionName -ErrorAction SilentlyContinue))
+            if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
             {
                 Write-Verbose "$FunctionName is required - attempting to load it"
 
@@ -330,12 +330,12 @@ function Update-AllModule
         # Load Invoke-ElevatedCommand if needed for UseElevation
         if ($UseElevation -and $script:IsWindowsPlatform)
         {
-            Import-DependencyIfNeeded -FunctionName 'Invoke-ElevatedCommand' -RelativePath '..\SystemAdministration\Invoke-ElevatedCommand.ps1'
+            . Import-DependencyIfNeeded -FunctionName 'Invoke-ElevatedCommand' -RelativePath '..\SystemAdministration\Invoke-ElevatedCommand.ps1'
         }
 
         if ($RemoveOldVersions)
         {
-            Import-DependencyIfNeeded -FunctionName 'Remove-OldModule' -RelativePath 'Remove-OldModule.ps1'
+            . Import-DependencyIfNeeded -FunctionName 'Remove-OldModule' -RelativePath 'Remove-OldModule.ps1'
         }
 
         # Check PowerShellGet version for SkipPublisherCheck compatibility

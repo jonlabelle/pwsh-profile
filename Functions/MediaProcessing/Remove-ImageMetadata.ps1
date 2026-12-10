@@ -1135,7 +1135,7 @@ function Remove-ImageMetadata
         }
 
         if (($PassThru -or $Verify) -and -not $WhatIfPreference -and $PSScriptRoot -and
-            -not (Get-Command -Name 'Get-ImageMetadata' -CommandType Function -ErrorAction SilentlyContinue))
+            -not (Test-Path -LiteralPath 'Function:\Get-ImageMetadata'))
         {
             $getImageMetadataPath = Join-Path -Path $PSScriptRoot -ChildPath 'Get-ImageMetadata.ps1'
             if (Test-Path -LiteralPath $getImageMetadataPath -PathType Leaf)

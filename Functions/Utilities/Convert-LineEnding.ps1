@@ -506,7 +506,7 @@ function Convert-LineEnding
                 [String]$RelativePath
             )
 
-            if (-not (Get-Command -Name $FunctionName -ErrorAction Ignore))
+            if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
             {
                 Write-Verbose "$FunctionName is required - attempting to load it"
 

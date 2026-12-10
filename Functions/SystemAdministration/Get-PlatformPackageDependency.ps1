@@ -167,7 +167,7 @@ function Get-PlatformPackageDependency
                 [String]$RelativePath
             )
 
-            if (-not (Get-Command -Name $FunctionName -ErrorAction SilentlyContinue))
+            if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
             {
                 Write-Verbose "$FunctionName is required - attempting to load it"
 

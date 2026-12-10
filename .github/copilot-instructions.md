@@ -237,6 +237,8 @@ function Verb-Noun {
 
 When a function requires another function from this repository as a dependency, use a helper function to load it on demand. This allows functions to be loaded individually (outside the profile) while still ensuring dependencies are available.
 
+Use the `Function:` drive to check whether a profile function is already loaded. Resolve shared dependencies once before entering a loop. An exact-name `Get-Command` lookup can trigger module autoloading. [PowerShell issue #28002](https://github.com/PowerShell/PowerShell/issues/28002)
+
 **Pattern:**
 
 ```powershell
@@ -259,7 +261,7 @@ function Your-Function
                 $RelativePath
             )
 
-            if (-not (Get-Command -Name $FunctionName -ErrorAction SilentlyContinue))
+            if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
             {
                 Write-Verbose "$FunctionName is required - attempting to load it"
 
@@ -318,7 +320,8 @@ if ($Scope -eq 'Machine' -and $script:IsWindowsPlatform)
 - Dependencies are only loaded when needed (conditional loading)
 - Clear error messages if dependencies are missing
 - Works with relative paths using `$PSScriptRoot`
-- Avoids duplicate loading with `Get-Command` check
+
+For a private script that stores its helper in a script-scoped variable, check that variable with `Get-Variable -Name $helperVariableName -Scope Script -ErrorAction SilentlyContinue` before dot-sourcing the file. The Node.js commands use this pattern for [NodeProjectDiscovery.ps1](../Functions/Developer/Private/NodeProjectDiscovery.ps1).
 
 ## Testing and Quality
 

@@ -76,7 +76,7 @@ function ConvertTo-USDateTime
 
     begin
     {
-        if (-not (Get-Command -Name 'ConvertTo-TimeZone' -CommandType Function -ErrorAction SilentlyContinue))
+        if (-not (Test-Path -LiteralPath 'Function:\ConvertTo-TimeZone'))
         {
             $dependencyPath = Join-Path -Path $PSScriptRoot -ChildPath 'ConvertTo-TimeZone.ps1'
             if (-not (Test-Path -LiteralPath $dependencyPath -PathType Leaf))

@@ -313,7 +313,7 @@
                 [String]$FileName
             )
 
-            if (Get-Command -Name $FunctionName -ErrorAction SilentlyContinue)
+            if (Test-Path -LiteralPath "Function:\$FunctionName")
             {
                 Write-Verbose "$FunctionName is already loaded"
                 return $null

@@ -130,7 +130,7 @@ function Set-FileEncoding
                 [String]$RelativePath
             )
 
-            if (-not (Get-Command -Name $FunctionName -ErrorAction Ignore))
+            if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
             {
                 $dependencyPath = Join-Path -Path $PSScriptRoot -ChildPath $RelativePath
                 $dependencyPath = [System.IO.Path]::GetFullPath($dependencyPath)

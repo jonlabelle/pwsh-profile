@@ -825,7 +825,7 @@
         # Load Get-NetworkMetric if in continuous mode
         if ($Continuous)
         {
-            if (-not (Get-Command -Name 'Get-NetworkMetric' -ErrorAction SilentlyContinue))
+            if (-not (Test-Path -LiteralPath 'Function:\Get-NetworkMetric'))
             {
                 Write-Verbose 'Get-NetworkMetric is required - attempting to load it'
                 $metricsPath = Join-Path -Path $PSScriptRoot -ChildPath 'Get-NetworkMetric.ps1'

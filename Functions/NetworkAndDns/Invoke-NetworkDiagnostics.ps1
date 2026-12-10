@@ -733,7 +733,7 @@
         }
 
         # Load Get-NetworkMetric if needed
-        if (-not (Get-Command -Name 'Get-NetworkMetric' -ErrorAction SilentlyContinue))
+        if (-not (Test-Path -LiteralPath 'Function:\Get-NetworkMetric'))
         {
             Write-Verbose 'Get-NetworkMetric is required - attempting to load it'
             $metricsPath = Join-Path -Path $PSScriptRoot -ChildPath 'Get-NetworkMetric.ps1'
@@ -766,7 +766,7 @@
         }
 
         # Load Show-NetworkLatencyGraph if needed
-        if (-not (Get-Command -Name 'Show-NetworkLatencyGraph' -ErrorAction SilentlyContinue))
+        if (-not (Test-Path -LiteralPath 'Function:\Show-NetworkLatencyGraph'))
         {
             Write-Verbose 'Show-NetworkLatencyGraph is required - attempting to load it'
             $graphPath = Join-Path -Path $PSScriptRoot -ChildPath 'Show-NetworkLatencyGraph.ps1'
@@ -1437,7 +1437,7 @@
                             $hostEntry = $_
 
                             # Each parallel runspace starts clean; ensure the dependency is loaded locally using the captured path
-                            if (-not (Get-Command -Name 'Get-NetworkMetric' -ErrorAction SilentlyContinue) -and $using:MetricsPath)
+                            if (-not (Test-Path -LiteralPath 'Function:\Get-NetworkMetric') -and $using:MetricsPath)
                             {
                                 try { . $using:MetricsPath } catch
                                 {

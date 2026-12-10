@@ -437,50 +437,10 @@
 
             try
             {
-                # Helper function to load Get-VideoDetails dependency if needed
-                function Import-DependencyIfNeeded
+                if ($mediaInfoLoadError)
                 {
-                    param(
-                        [Parameter(Mandatory)]
-                        [String]$FunctionName,
-
-                        [Parameter(Mandatory)]
-                        [String]$RelativePath
-                    )
-
-                    if (-not (Get-Command -Name $FunctionName -ErrorAction SilentlyContinue))
-                    {
-                        Write-Verbose "$FunctionName is required - attempting to load it"
-
-                        # Resolve path from current script location
-                        $dependencyPath = Join-Path -Path $PSScriptRoot -ChildPath $RelativePath
-                        $dependencyPath = [System.IO.Path]::GetFullPath($dependencyPath)
-
-                        if (Test-Path -Path $dependencyPath -PathType Leaf)
-                        {
-                            try
-                            {
-                                . $dependencyPath
-                                Write-Verbose "Loaded $FunctionName from: $dependencyPath"
-                            }
-                            catch
-                            {
-                                throw "Failed to load required dependency '$FunctionName' from '$dependencyPath': $($_.Exception.Message)"
-                            }
-                        }
-                        else
-                        {
-                            throw "Required function '$FunctionName' could not be found. Expected location: $dependencyPath"
-                        }
-                    }
-                    else
-                    {
-                        Write-Verbose "$FunctionName is already loaded"
-                    }
+                    throw $mediaInfoLoadError
                 }
-
-                # Load Get-MediaInfo if needed
-                Import-DependencyIfNeeded -FunctionName 'Get-MediaInfo' -RelativePath 'Get-MediaInfo.ps1'
 
                 # Try to find ffprobe path for Get-MediaInfo
                 $ffprobeExecutable = $FFmpegPath -replace 'ffmpeg(\.exe)?$', 'ffprobe$1'
@@ -597,51 +557,10 @@
                     }
                 }
 
-                # Use the existing Get-MediaInfo function to get subtitle information
-                # Helper function to load Get-MediaInfo dependency if needed
-                function Import-DependencyIfNeeded
+                if ($mediaInfoLoadError)
                 {
-                    param(
-                        [Parameter(Mandatory)]
-                        [String]$FunctionName,
-
-                        [Parameter(Mandatory)]
-                        [String]$RelativePath
-                    )
-
-                    if (-not (Get-Command -Name $FunctionName -ErrorAction SilentlyContinue))
-                    {
-                        Write-Verbose "$FunctionName is required - attempting to load it"
-
-                        # Resolve path from current script location
-                        $dependencyPath = Join-Path -Path $PSScriptRoot -ChildPath $RelativePath
-                        $dependencyPath = [System.IO.Path]::GetFullPath($dependencyPath)
-
-                        if (Test-Path -Path $dependencyPath -PathType Leaf)
-                        {
-                            try
-                            {
-                                . $dependencyPath
-                                Write-Verbose "Loaded $FunctionName from: $dependencyPath"
-                            }
-                            catch
-                            {
-                                throw "Failed to load required dependency '$FunctionName' from '$dependencyPath': $($_.Exception.Message)"
-                            }
-                        }
-                        else
-                        {
-                            throw "Required function '$FunctionName' could not be found. Expected location: $dependencyPath"
-                        }
-                    }
-                    else
-                    {
-                        Write-Verbose "$FunctionName is already loaded"
-                    }
+                    throw $mediaInfoLoadError
                 }
-
-                # Load Get-MediaInfo if needed
-                Import-DependencyIfNeeded -FunctionName 'Get-MediaInfo' -RelativePath 'Get-MediaInfo.ps1'
 
                 # Try to find ffprobe path for Get-MediaInfo
                 $ffprobeExecutable = $FFmpegPath -replace 'ffmpeg(\.exe)?$', 'ffprobe$1'
@@ -948,6 +867,26 @@
         {
             # Write error and throw to completely stop function execution
             Write-Error $_.Exception.Message -ErrorAction Stop
+        }
+
+        $mediaInfoLoadError = $null
+        if (-not $WhatIfPreference -and -not (Test-Path -LiteralPath 'Function:\Get-MediaInfo'))
+        {
+            $mediaInfoPath = Join-Path -Path $PSScriptRoot -ChildPath 'Get-MediaInfo.ps1'
+            try
+            {
+                if (-not (Test-Path -LiteralPath $mediaInfoPath -PathType Leaf))
+                {
+                    throw "Required function 'Get-MediaInfo' could not be found. Expected location: $mediaInfoPath"
+                }
+
+                . $mediaInfoPath
+                Write-Verbose "Loaded Get-MediaInfo from: $mediaInfoPath"
+            }
+            catch
+            {
+                $mediaInfoLoadError = $_
+            }
         }
 
         # Initialize counters for summary

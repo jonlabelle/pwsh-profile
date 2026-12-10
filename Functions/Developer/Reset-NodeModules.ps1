@@ -101,7 +101,7 @@ function Reset-NodeModules
             throw 'npm is not available on PATH. Install Node.js with npm and try again.'
         }
 
-        if (-not (Get-Command -Name 'Remove-NodeModules' -CommandType Function -ErrorAction SilentlyContinue))
+        if (-not (Test-Path -LiteralPath 'Function:\Remove-NodeModules'))
         {
             . (Join-Path -Path $PSScriptRoot -ChildPath 'Remove-NodeModules.ps1')
         }

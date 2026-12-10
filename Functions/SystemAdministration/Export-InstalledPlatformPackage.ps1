@@ -1,4 +1,7 @@
-. (Join-Path -Path $PSScriptRoot -ChildPath 'Private/GetPlatformPackageSourceCompletion.ps1')
+if (-not (Test-Path -LiteralPath 'Function:\Get-PlatformPackageSourceCompletion'))
+{
+    . (Join-Path -Path $PSScriptRoot -ChildPath 'Private/GetPlatformPackageSourceCompletion.ps1')
+}
 
 function Export-InstalledPlatformPackage
 {
@@ -171,7 +174,7 @@ function Export-InstalledPlatformPackage
                 [String]$RelativePath
             )
 
-            if (Get-Command -Name $FunctionName -ErrorAction SilentlyContinue)
+            if (Test-Path -LiteralPath "Function:\$FunctionName")
             {
                 return $null
             }
@@ -392,19 +395,6 @@ function Export-InstalledPlatformPackage
                 [Parameter()]
                 [String]$ExportPath = ''
             )
-
-            $dependencyPath = Get-ExportDependencyPathIfNeeded -FunctionName 'Get-PlatformPackageDependency' -RelativePath 'Get-PlatformPackageDependency.ps1'
-            if (-not [String]::IsNullOrWhiteSpace($dependencyPath))
-            {
-                try
-                {
-                    . $dependencyPath
-                }
-                catch
-                {
-                    throw "Failed to load required dependency 'Get-PlatformPackageDependency' from '$dependencyPath': $($_.Exception.Message)"
-                }
-            }
 
             $dependencyRecords = @()
             $dependencyErrors = @()
@@ -676,6 +666,22 @@ function Export-InstalledPlatformPackage
 
         $resolvedPath = Resolve-PackageExportPath -ExportPath $Path
         $resolvedFormat = Resolve-PackageExportFormat -ExportPath $resolvedPath -RequestedFormat $Format
+
+        if ($DependencyMode -ne 'None')
+        {
+            $dependencyPath = Get-ExportDependencyPathIfNeeded -FunctionName 'Get-PlatformPackageDependency' -RelativePath 'Get-PlatformPackageDependency.ps1'
+            if (-not [String]::IsNullOrWhiteSpace($dependencyPath))
+            {
+                try
+                {
+                    . $dependencyPath
+                }
+                catch
+                {
+                    throw "Failed to load required dependency 'Get-PlatformPackageDependency' from '$dependencyPath': $($_.Exception.Message)"
+                }
+            }
+        }
 
         $exportRecords = New-Object 'System.Collections.Generic.List[PSCustomObject]'
         for ($packageIndex = 0; $packageIndex -lt $packageRecords.Count; $packageIndex++)

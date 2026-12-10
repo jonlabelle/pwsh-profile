@@ -132,7 +132,7 @@ function Test-DnsPropagation
                 [String]$RelativePath
             )
 
-            if (-not (Get-Command -Name $FunctionName -ErrorAction SilentlyContinue))
+            if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
             {
                 Write-Verbose "$FunctionName is required - attempting to load it"
 
@@ -162,7 +162,7 @@ function Test-DnsPropagation
             }
         }
 
-        Import-DependencyIfNeeded -FunctionName 'Get-PublicDnsServer' -RelativePath 'Get-PublicDnsServer.ps1'
+        . Import-DependencyIfNeeded -FunctionName 'Get-PublicDnsServer' -RelativePath 'Get-PublicDnsServer.ps1'
 
         # Helper: Retrieve the system's configured DNS server IP addresses
         function Get-LocalDnsServer
