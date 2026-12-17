@@ -53,6 +53,11 @@ function Upgrade-PlatformPackage
         interactive mode for every row; press I to toggle it for the current package. Using
         this parameter with another package manager throws an unsupported-parameter error.
 
+    .PARAMETER SkipDependencies
+        Passes --skip-dependencies to winget upgrades. In the picker, this switch
+        enables skipping dependencies for every row. Press D to toggle it for the
+        current package. Other package managers do not support this switch.
+
     .PARAMETER NoSudo
         With apt or apk, does not automatically prefix refresh and upgrade commands with
         sudo. Using this parameter with winget or Homebrew throws an unsupported-parameter error.
@@ -72,6 +77,11 @@ function Upgrade-PlatformPackage
         PS > Upgrade-PlatformPackage -All -Interactive
 
         Upgrades all discovered winget packages with interactive installer mode enabled.
+
+    .EXAMPLE
+        PS > Upgrade-PlatformPackage -All -SkipDependencies
+
+        Upgrades all discovered winget packages without installing dependencies.
 
     .EXAMPLE
         PS > Upgrade-PlatformPackage -IncludePackage 'git*','curl' -ExcludePackage '*preview*'
@@ -141,6 +151,9 @@ function Upgrade-PlatformPackage
 
         [Parameter()]
         [Switch]$Interactive,
+
+        [Parameter()]
+        [Switch]$SkipDependencies,
 
         [Parameter()]
         [Switch]$NoSudo,
@@ -543,6 +556,11 @@ function Upgrade-PlatformPackage
             if ($Interactive -and $Manager.Name -ne 'winget')
             {
                 throw "Parameter -Interactive is not supported by package manager '$($Manager.Name)'. It is only supported by winget."
+            }
+
+            if ($SkipDependencies -and $Manager.Name -ne 'winget')
+            {
+                throw "Parameter -SkipDependencies is not supported by package manager '$($Manager.Name)'. It is only supported by winget."
             }
 
             if ($NoSudo -and $Manager.Name -notin @('apt', 'apk'))
@@ -2268,17 +2286,10 @@ function Upgrade-PlatformPackage
             {
                 param(
                     [Parameter(Mandatory)]
-                    [PSCustomObject]$ColumnWidths,
-
-                    [Parameter()]
-                    [Switch]$IncludesUninstallPrevious,
-
-                    [Parameter()]
-                    [Switch]$IncludesInteractive
+                    [PSCustomObject]$ColumnWidths
                 )
 
-                $prefixWidth = 6 + $(if ($IncludesUninstallPrevious) { 6 } else { 0 }) + $(if ($IncludesInteractive) { 4 } else { 0 })
-                return $prefixWidth + [Int32]$ColumnWidths.Name + 1 + [Int32]$ColumnWidths.Id + 1 + [Int32]$ColumnWidths.Installed + 1 + [Int32]$ColumnWidths.Latest + 1 + [Int32]$ColumnWidths.Type + 1 + [Int32]$ColumnWidths.Source
+                return 6 + [Int32]$ColumnWidths.Name + 1 + [Int32]$ColumnWidths.Id + 1 + [Int32]$ColumnWidths.Installed + 1 + [Int32]$ColumnWidths.Latest + 1 + [Int32]$ColumnWidths.Type + 1 + [Int32]$ColumnWidths.Source
             }
 
             function Compress-PackagePickerTableWidths
@@ -2288,13 +2299,7 @@ function Upgrade-PlatformPackage
                     [PSCustomObject]$ColumnWidths,
 
                     [Parameter(Mandatory)]
-                    [Int32]$MaximumWidth,
-
-                    [Parameter()]
-                    [Switch]$IncludesUninstallPrevious,
-
-                    [Parameter()]
-                    [Switch]$IncludesInteractive
+                    [Int32]$MaximumWidth
                 )
 
                 $minimumWidths = @{
@@ -2305,19 +2310,27 @@ function Upgrade-PlatformPackage
                     Type = 3
                     Source = 5
                 }
+                # Keep winget rows on one line when the option columns leave less than 51 characters.
+                if ($MaximumWidth -lt 51)
+                {
+                    $minimumWidths.Name = 6
+                    $minimumWidths.Id = 6
+                    $minimumWidths.Installed = 6
+                    $minimumWidths.Latest = 6
+                }
                 $shrinkOrder = @('Id', 'Name', 'Installed', 'Latest', 'Source', 'Type')
 
                 foreach ($columnName in $shrinkOrder)
                 {
                     while (
-                        (Get-PackagePickerTableLineWidth -ColumnWidths $ColumnWidths -IncludesUninstallPrevious:$IncludesUninstallPrevious.IsPresent -IncludesInteractive:$IncludesInteractive.IsPresent) -gt $MaximumWidth -and
+                        (Get-PackagePickerTableLineWidth -ColumnWidths $ColumnWidths) -gt $MaximumWidth -and
                         [Int32]$ColumnWidths.$columnName -gt [Int32]$minimumWidths[$columnName]
                     )
                     {
                         $ColumnWidths.$columnName = [Int32]$ColumnWidths.$columnName - 1
                     }
 
-                    if ((Get-PackagePickerTableLineWidth -ColumnWidths $ColumnWidths -IncludesUninstallPrevious:$IncludesUninstallPrevious.IsPresent -IncludesInteractive:$IncludesInteractive.IsPresent) -le $MaximumWidth)
+                    if ((Get-PackagePickerTableLineWidth -ColumnWidths $ColumnWidths) -le $MaximumWidth)
                     {
                         break
                     }
@@ -2326,8 +2339,9 @@ function Upgrade-PlatformPackage
                 return $ColumnWidths
             }
 
-            $showUninstallPrevious = $PackageManagerName -eq 'winget'
-            $showInteractive = $PackageManagerName -eq 'winget'
+            $showWingetOptions = $PackageManagerName -eq 'winget'
+            $optionHeader = if ($showWingetOptions) { 'RmOld UI  NoDeps ' } else { '' }
+            $optionDivider = if ($showWingetOptions) { '----- --- ------ ' } else { '' }
             $pickerFrameWidth = Get-PackagePickerFrameWidth
             $columnWidths = [PSCustomObject]@{
                 Name = Get-PackagePickerTextMaximum -Values @($allPackages | ForEach-Object { $_.Name }) -Minimum 12 -Maximum 30
@@ -2337,7 +2351,8 @@ function Upgrade-PlatformPackage
                 Type = Get-PackagePickerTextMaximum -Values @($allPackages | ForEach-Object { Get-PackageTypeDisplay -Type $_.Type }) -Minimum 3 -Maximum 7
                 Source = Get-PackagePickerTextMaximum -Values @($allPackages | ForEach-Object { $_.Source }) -Minimum 5 -Maximum 32
             }
-            $columnWidths = Compress-PackagePickerTableWidths -ColumnWidths $columnWidths -MaximumWidth ($pickerFrameWidth - 4) -IncludesUninstallPrevious:$showUninstallPrevious -IncludesInteractive:$showInteractive
+            $tableWidth = if ($showWingetOptions) { $pickerFrameWidth - $optionHeader.Length } else { $pickerFrameWidth - 4 }
+            $columnWidths = Compress-PackagePickerTableWidths -ColumnWidths $columnWidths -MaximumWidth $tableWidth
             $nameWidth = [Int32]$columnWidths.Name
             $idWidth = [Int32]$columnWidths.Id
             $installedWidth = [Int32]$columnWidths.Installed
@@ -2350,11 +2365,14 @@ function Upgrade-PlatformPackage
             $selectedKeys = [System.Collections.Generic.HashSet[String]]::new([System.StringComparer]::OrdinalIgnoreCase)
             $uninstallPreviousKeys = [System.Collections.Generic.HashSet[String]]::new([System.StringComparer]::OrdinalIgnoreCase)
             $interactiveKeys = [System.Collections.Generic.HashSet[String]]::new([System.StringComparer]::OrdinalIgnoreCase)
-            if ($showInteractive -and $Interactive)
+            $skipDependencyKeys = [System.Collections.Generic.HashSet[String]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            if ($showWingetOptions -and ($Interactive -or $SkipDependencies))
             {
                 foreach ($package in $allPackages)
                 {
-                    [void]$interactiveKeys.Add((Get-PackagePickerKey -Package $package))
+                    $pkgKey = Get-PackagePickerKey -Package $package
+                    if ($Interactive) { [void]$interactiveKeys.Add($pkgKey) }
+                    if ($SkipDependencies) { [void]$skipDependencyKeys.Add($pkgKey) }
                 }
             }
             $wingetDescriptionAttempted = @{}
@@ -2837,14 +2855,11 @@ function Upgrade-PlatformPackage
                 Write-PackagePickerHelpItem -Shortcut 'A' -Description 'select or clear all visible packages'
                 Write-PackagePickerHelpItem -Shortcut 'Enter' -Description 'upgrade selected packages'
 
-                if ($showUninstallPrevious)
+                if ($showWingetOptions)
                 {
                     Write-PackagePickerHelpItem -Shortcut 'U' -Description 'toggle winget --uninstall-previous for the current package'
-                }
-
-                if ($showInteractive)
-                {
                     Write-PackagePickerHelpItem -Shortcut 'I' -Description 'toggle winget --interactive for the current package'
+                    Write-PackagePickerHelpItem -Shortcut 'D' -Description 'toggle winget --skip-dependencies for the current package'
                 }
 
                 if ($hasSourceFilter)
@@ -2948,14 +2963,7 @@ function Upgrade-PlatformPackage
 
                     $sourceHint = if ($hasSourceFilter) { "S: [$($availableSources[$sourceFilterIndex])]  " } else { '' }
                     $nameFilterHintValue = if ([String]::IsNullOrWhiteSpace($nameFilterText)) { 'all' } else { $nameFilterText }
-                    $selectionHint = if ($showUninstallPrevious)
-                    {
-                        "Keys: Space select  U remove old version  I interactive installer  Enter upgrade  V details  A toggle all  F: [$nameFilterHintValue]"
-                    }
-                    else
-                    {
-                        "Keys: Space select  Enter upgrade  V details  A toggle all  F: [$nameFilterHintValue]"
-                    }
+                    $selectionHint = "Keys: Space select  Enter upgrade  V details  A toggle all  F: [$nameFilterHintValue]"
                     $filterSummary = @()
                     if (-not [String]::IsNullOrWhiteSpace($nameFilterText))
                     {
@@ -2977,6 +2985,10 @@ function Upgrade-PlatformPackage
                     $headerLines += Format-PickerFrameLine -Text (GetPlatformPackagePickerSelectionBar -SelectedCount $selectedKeys.Count -TotalCount $allPackages.Count) -ForegroundColor Cyan
                     $footerLines = @(
                         (Format-PickerFrameLine -Text $selectionHint -ForegroundColor White)
+                        if ($showWingetOptions)
+                        {
+                            Format-PickerFrameLine -Text 'Winget: U remove old version  I interactive installer  D skip dependencies' -ForegroundColor White
+                        }
                         (Format-PickerFrameLine -Text $navigationHint -ForegroundColor DarkGray)
                     )
                     $bodyLines = @()
@@ -3049,16 +3061,8 @@ function Upgrade-PlatformPackage
                         continue
                     }
 
-                    if ($showUninstallPrevious)
-                    {
-                        $bodyLines += Format-PickerFrameLine -Text ('  {0} {1} {2} {3} {4} {5} {6} {7} {8}' -f 'Sel', 'RmOld', (Format-PickerCell -Text 'UI' -Width 3), (Format-PickerCell -Text 'Name' -Width $nameWidth), (Format-PickerCell -Text 'Id' -Width $idWidth), (Format-PickerCell -Text 'Inst' -Width $installedWidth), (Format-PickerCell -Text 'Avail' -Width $latestWidth), (Format-PickerCell -Text 'Typ' -Width $typeWidth), (Format-PickerCell -Text 'Src' -Width $sourceWidth)) -ForegroundColor DarkGray
-                        $bodyLines += Format-PickerFrameLine -Text ('- {0} {1} {2} {3} {4} {5} {6} {7} {8}' -f '---', '-----', '---', ('-' * $nameWidth), ('-' * $idWidth), ('-' * $installedWidth), ('-' * $latestWidth), ('-' * $typeWidth), ('-' * $sourceWidth)) -ForegroundColor DarkGray
-                    }
-                    else
-                    {
-                        $bodyLines += Format-PickerFrameLine -Text ('  {0} {1} {2} {3} {4} {5} {6}' -f 'Sel', (Format-PickerCell -Text 'Name' -Width $nameWidth), (Format-PickerCell -Text 'Id' -Width $idWidth), (Format-PickerCell -Text 'Inst' -Width $installedWidth), (Format-PickerCell -Text 'Avail' -Width $latestWidth), (Format-PickerCell -Text 'Typ' -Width $typeWidth), (Format-PickerCell -Text 'Src' -Width $sourceWidth)) -ForegroundColor DarkGray
-                        $bodyLines += Format-PickerFrameLine -Text ('- {0} {1} {2} {3} {4} {5} {6}' -f '---', ('-' * $nameWidth), ('-' * $idWidth), ('-' * $installedWidth), ('-' * $latestWidth), ('-' * $typeWidth), ('-' * $sourceWidth)) -ForegroundColor DarkGray
-                    }
+                    $bodyLines += Format-PickerFrameLine -Text ('  Sel {0}{1} {2} {3} {4} {5} {6}' -f $optionHeader, (Format-PickerCell -Text 'Name' -Width $nameWidth), (Format-PickerCell -Text 'Id' -Width $idWidth), (Format-PickerCell -Text 'Inst' -Width $installedWidth), (Format-PickerCell -Text 'Avail' -Width $latestWidth), (Format-PickerCell -Text 'Typ' -Width $typeWidth), (Format-PickerCell -Text 'Src' -Width $sourceWidth)) -ForegroundColor DarkGray
+                    $bodyLines += Format-PickerFrameLine -Text ('- --- {0}{1} {2} {3} {4} {5} {6}' -f $optionDivider, ('-' * $nameWidth), ('-' * $idWidth), ('-' * $installedWidth), ('-' * $latestWidth), ('-' * $typeWidth), ('-' * $sourceWidth)) -ForegroundColor DarkGray
 
                     for ($i = $topIndex; $i -le $bottomIndex; $i++)
                     {
@@ -3066,16 +3070,15 @@ function Upgrade-PlatformPackage
                         $pkgKey = Get-PackagePickerKey -Package $package
                         $cursorMarker = if ($i -eq $cursor) { '>' } else { ' ' }
                         $selectedMarker = if ($selectedKeys.Contains($pkgKey)) { '[x]' } else { '[ ]' }
-                        if ($showUninstallPrevious)
+                        $optionMarkers = ''
+                        if ($showWingetOptions)
                         {
                             $uninstallMarker = if ($uninstallPreviousKeys.Contains($pkgKey)) { '[U]' } else { '[ ]' }
                             $interactiveMarker = if ($interactiveKeys.Contains($pkgKey)) { '[I]' } else { '[ ]' }
-                            $packageLine = ('{0} {1} {2} {3} {4} {5} {6} {7} {8} {9}' -f $cursorMarker, $selectedMarker, (Format-PickerCell -Text $uninstallMarker -Width 5), $interactiveMarker, (Format-PickerCell -Text $package.Name -Width $nameWidth), (Format-PickerCell -Text $package.Id -Width $idWidth), (Format-PickerCell -Text $package.InstalledVersion -Width $installedWidth), (Format-PickerCell -Text $package.LatestVersion -Width $latestWidth), (Format-PickerCell -Text (Get-PackageTypeDisplay -Type $package.Type) -Width $typeWidth), (Format-PickerCell -Text $package.Source -Width $sourceWidth))
+                            $skipMarker = if ($skipDependencyKeys.Contains($pkgKey)) { '[D]' } else { '[ ]' }
+                            $optionMarkers = '{0,-5} {1} {2,-6} ' -f $uninstallMarker, $interactiveMarker, $skipMarker
                         }
-                        else
-                        {
-                            $packageLine = ('{0} {1} {2} {3} {4} {5} {6} {7}' -f $cursorMarker, $selectedMarker, (Format-PickerCell -Text $package.Name -Width $nameWidth), (Format-PickerCell -Text $package.Id -Width $idWidth), (Format-PickerCell -Text $package.InstalledVersion -Width $installedWidth), (Format-PickerCell -Text $package.LatestVersion -Width $latestWidth), (Format-PickerCell -Text (Get-PackageTypeDisplay -Type $package.Type) -Width $typeWidth), (Format-PickerCell -Text $package.Source -Width $sourceWidth))
-                        }
+                        $packageLine = ('{0} {1} {2}{3} {4} {5} {6} {7} {8}' -f $cursorMarker, $selectedMarker, $optionMarkers, (Format-PickerCell -Text $package.Name -Width $nameWidth), (Format-PickerCell -Text $package.Id -Width $idWidth), (Format-PickerCell -Text $package.InstalledVersion -Width $installedWidth), (Format-PickerCell -Text $package.LatestVersion -Width $latestWidth), (Format-PickerCell -Text (Get-PackageTypeDisplay -Type $package.Type) -Width $typeWidth), (Format-PickerCell -Text $package.Source -Width $sourceWidth))
 
                         if ($i -eq $cursor -and $selectedKeys.Contains($pkgKey))
                         {
@@ -3251,7 +3254,7 @@ function Upgrade-PlatformPackage
                         }
                         'U'
                         {
-                            if ($showUninstallPrevious)
+                            if ($showWingetOptions)
                             {
                                 $pkgKey = Get-PackagePickerKey -Package $visiblePackages[$cursor]
                                 if ($uninstallPreviousKeys.Contains($pkgKey)) { [void]$uninstallPreviousKeys.Remove($pkgKey) } else { [void]$uninstallPreviousKeys.Add($pkgKey) }
@@ -3259,10 +3262,18 @@ function Upgrade-PlatformPackage
                         }
                         'I'
                         {
-                            if ($showInteractive)
+                            if ($showWingetOptions)
                             {
                                 $pkgKey = Get-PackagePickerKey -Package $visiblePackages[$cursor]
                                 if ($interactiveKeys.Contains($pkgKey)) { [void]$interactiveKeys.Remove($pkgKey) } else { [void]$interactiveKeys.Add($pkgKey) }
+                            }
+                        }
+                        'D'
+                        {
+                            if ($showWingetOptions)
+                            {
+                                $pkgKey = Get-PackagePickerKey -Package $visiblePackages[$cursor]
+                                if ($skipDependencyKeys.Contains($pkgKey)) { [void]$skipDependencyKeys.Remove($pkgKey) } else { [void]$skipDependencyKeys.Add($pkgKey) }
                             }
                         }
                         'S'
@@ -3294,6 +3305,10 @@ function Upgrade-PlatformPackage
                                 $pkgKey = Get-PackagePickerKey -Package $pkg
                                 $pkg | Add-Member -NotePropertyName 'UninstallPrevious' -NotePropertyValue ($uninstallPreviousKeys.Contains($pkgKey)) -Force
                                 $pkg | Add-Member -NotePropertyName 'Interactive' -NotePropertyValue ($interactiveKeys.Contains($pkgKey)) -Force
+                                if ($showWingetOptions)
+                                {
+                                    $pkg | Add-Member -NotePropertyName 'SkipDependencies' -NotePropertyValue ($skipDependencyKeys.Contains($pkgKey)) -Force
+                                }
                             }
 
                             Clear-PickerFrame
@@ -3338,6 +3353,13 @@ function Upgrade-PlatformPackage
             if ($useInteractive -and $Manager.Name -eq 'winget')
             {
                 $upgradeArguments = @($upgradeArguments) + @('--interactive')
+            }
+
+            $skipProperty = $Package.PSObject.Properties['SkipDependencies']
+            $skipDeps = if ($null -ne $skipProperty) { [Boolean]$skipProperty.Value } else { [Boolean]$SkipDependencies }
+            if ($skipDeps -and $Manager.Name -eq 'winget')
+            {
+                $upgradeArguments = @($upgradeArguments) + @('--skip-dependencies')
             }
 
             $invocation = Resolve-PackageManagerInvocation -Manager $Manager -Arguments $upgradeArguments

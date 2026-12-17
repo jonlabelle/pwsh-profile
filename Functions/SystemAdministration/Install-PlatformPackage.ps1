@@ -51,6 +51,11 @@ function Install-PlatformPackage
         enables interactive mode for every row; press I to toggle it for the current package.
         Using this parameter with another package manager throws an unsupported-parameter error.
 
+    .PARAMETER SkipDependencies
+        Passes --skip-dependencies to winget installs. In the picker, this switch
+        enables skipping dependencies for every row. Press D to toggle it for the
+        current package. Other package managers do not support this switch.
+
     .PARAMETER FilterSource
         Pre-filters the interactive picker to show only packages from this source (e.g. 'winget').
         Press S in the picker to cycle through available sources interactively.
@@ -76,6 +81,11 @@ function Install-PlatformPackage
         PS > Install-PlatformPackage -Name Git.Git -Interactive
 
         Installs a Windows package with winget's interactive installer mode enabled.
+
+    .EXAMPLE
+        PS > Install-PlatformPackage -Name Git.Git -SkipDependencies
+
+        Installs Git with winget without installing its dependencies.
 
     .EXAMPLE
         PS > Find-PlatformPackage -NonInteractive -Query code | Install-PlatformPackage
@@ -150,6 +160,9 @@ function Install-PlatformPackage
 
         [Parameter()]
         [Switch]$Interactive,
+
+        [Parameter()]
+        [Switch]$SkipDependencies,
 
         [Parameter(ParameterSetName = 'Query')]
         [String]$FilterSource = '',
@@ -505,6 +518,11 @@ function Install-PlatformPackage
             if ($Interactive -and $Manager.Name -ne 'winget')
             {
                 throw "Parameter -Interactive is not supported by package manager '$($Manager.Name)'. It is only supported by winget."
+            }
+
+            if ($SkipDependencies -and $Manager.Name -ne 'winget')
+            {
+                throw "Parameter -SkipDependencies is not supported by package manager '$($Manager.Name)'. It is only supported by winget."
             }
 
             if ($NoSudo -and $Manager.Name -notin @('apt', 'apk'))
@@ -1020,14 +1038,24 @@ function Install-PlatformPackage
 
                     $interactiveProperty = $Package.PSObject.Properties['Interactive']
                     $useInteractive = if ($null -ne $interactiveProperty) { [Boolean]$interactiveProperty.Value } else { [Boolean]$Interactive }
-                    $interactiveArguments = if ($useInteractive) { @('--interactive') } else { @() }
+                    $installOptions = @('--accept-source-agreements', '--accept-package-agreements')
+                    if ($useInteractive)
+                    {
+                        $installOptions += '--interactive'
+                    }
+                    $skipProperty = $Package.PSObject.Properties['SkipDependencies']
+                    $skipDeps = if ($null -ne $skipProperty) { [Boolean]$skipProperty.Value } else { [Boolean]$SkipDependencies }
+                    if ($skipDeps)
+                    {
+                        $installOptions += '--skip-dependencies'
+                    }
 
                     if (-not [String]::IsNullOrWhiteSpace($Package.Id))
                     {
-                        return @('install', '--id', $Package.Id, '--exact') + $sourceArguments + @('--accept-source-agreements', '--accept-package-agreements') + $interactiveArguments
+                        return @('install', '--id', $Package.Id, '--exact') + $sourceArguments + $installOptions
                     }
 
-                    return @('install', $Package.Name) + $sourceArguments + @('--accept-source-agreements', '--accept-package-agreements') + $interactiveArguments
+                    return @('install', $Package.Name) + $sourceArguments + $installOptions
                 }
                 'brew'
                 {
@@ -1384,14 +1412,10 @@ function Install-PlatformPackage
             {
                 param(
                     [Parameter(Mandatory)]
-                    [PSCustomObject]$ColumnWidths,
-
-                    [Parameter()]
-                    [Switch]$IncludesInteractive
+                    [PSCustomObject]$ColumnWidths
                 )
 
-                $prefixWidth = 6 + $(if ($IncludesInteractive) { 4 } else { 0 })
-                return $prefixWidth + [Int32]$ColumnWidths.Name + 1 + [Int32]$ColumnWidths.Id + 1 + [Int32]$ColumnWidths.Version + 1 + [Int32]$ColumnWidths.Type + 1 + [Int32]$ColumnWidths.Source
+                return 6 + [Int32]$ColumnWidths.Name + 1 + [Int32]$ColumnWidths.Id + 1 + [Int32]$ColumnWidths.Version + 1 + [Int32]$ColumnWidths.Type + 1 + [Int32]$ColumnWidths.Source
             }
 
             function Compress-PackagePickerTableWidths
@@ -1401,10 +1425,7 @@ function Install-PlatformPackage
                     [PSCustomObject]$ColumnWidths,
 
                     [Parameter(Mandatory)]
-                    [Int32]$MaximumWidth,
-
-                    [Parameter()]
-                    [Switch]$IncludesInteractive
+                    [Int32]$MaximumWidth
                 )
 
                 $minimumWidths = @{
@@ -1419,14 +1440,14 @@ function Install-PlatformPackage
                 foreach ($columnName in $shrinkOrder)
                 {
                     while (
-                        (Get-PackagePickerTableLineWidth -ColumnWidths $ColumnWidths -IncludesInteractive:$IncludesInteractive.IsPresent) -gt $MaximumWidth -and
+                        (Get-PackagePickerTableLineWidth -ColumnWidths $ColumnWidths) -gt $MaximumWidth -and
                         [Int32]$ColumnWidths.$columnName -gt [Int32]$minimumWidths[$columnName]
                     )
                     {
                         $ColumnWidths.$columnName = [Int32]$ColumnWidths.$columnName - 1
                     }
 
-                    if ((Get-PackagePickerTableLineWidth -ColumnWidths $ColumnWidths -IncludesInteractive:$IncludesInteractive.IsPresent) -le $MaximumWidth)
+                    if ((Get-PackagePickerTableLineWidth -ColumnWidths $ColumnWidths) -le $MaximumWidth)
                     {
                         break
                     }
@@ -1435,7 +1456,9 @@ function Install-PlatformPackage
                 return $ColumnWidths
             }
 
-            $showInteractive = $allPackages[0].PackageManager -eq 'winget'
+            $showWingetOptions = $allPackages[0].PackageManager -eq 'winget'
+            $optionHeader = if ($showWingetOptions) { 'UI  NoDeps ' } else { '' }
+            $optionDivider = if ($showWingetOptions) { '--- ------ ' } else { '' }
             $pickerFrameWidth = Get-PackagePickerFrameWidth
             $columnWidths = [PSCustomObject]@{
                 Name = Get-PackagePickerTextMaximum -Values @($allPackages | ForEach-Object { $_.Name }) -Minimum 12 -Maximum 30
@@ -1444,7 +1467,8 @@ function Install-PlatformPackage
                 Type = Get-PackagePickerTextMaximum -Values @($allPackages | ForEach-Object { Get-PackageTypeDisplay -Type $_.Type }) -Minimum 3 -Maximum 7
                 Source = Get-PackagePickerTextMaximum -Values @($allPackages | ForEach-Object { $_.Source }) -Minimum 5 -Maximum 32
             }
-            $columnWidths = Compress-PackagePickerTableWidths -ColumnWidths $columnWidths -MaximumWidth ($pickerFrameWidth - 4) -IncludesInteractive:$showInteractive
+            $tableWidth = if ($showWingetOptions) { $pickerFrameWidth - $optionHeader.Length - ' Inst'.Length } else { $pickerFrameWidth - 4 }
+            $columnWidths = Compress-PackagePickerTableWidths -ColumnWidths $columnWidths -MaximumWidth $tableWidth
             $nameWidth = [Int32]$columnWidths.Name
             $idWidth = [Int32]$columnWidths.Id
             $versionWidth = [Int32]$columnWidths.Version
@@ -1455,11 +1479,14 @@ function Install-PlatformPackage
 
             $selectedKeys = [System.Collections.Generic.HashSet[String]]::new([System.StringComparer]::OrdinalIgnoreCase)
             $interactiveKeys = [System.Collections.Generic.HashSet[String]]::new([System.StringComparer]::OrdinalIgnoreCase)
-            if ($showInteractive -and $Interactive)
+            $skipDependencyKeys = [System.Collections.Generic.HashSet[String]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            if ($showWingetOptions -and ($Interactive -or $SkipDependencies))
             {
                 foreach ($package in $allPackages)
                 {
-                    [void]$interactiveKeys.Add((Get-PackagePickerKey -Package $package))
+                    $pkgKey = Get-PackagePickerKey -Package $package
+                    if ($Interactive) { [void]$interactiveKeys.Add($pkgKey) }
+                    if ($SkipDependencies) { [void]$skipDependencyKeys.Add($pkgKey) }
                 }
             }
             $wingetDescriptionAttempted = @{}
@@ -1940,9 +1967,10 @@ function Install-PlatformPackage
                 Write-PackagePickerHelpItem -Shortcut 'A' -Description 'select or clear all visible packages'
                 Write-PackagePickerHelpItem -Shortcut 'Enter' -Description 'install selected packages, or the current package if none are selected'
 
-                if ($showInteractive)
+                if ($showWingetOptions)
                 {
                     Write-PackagePickerHelpItem -Shortcut 'I' -Description 'toggle winget --interactive for the current package'
+                    Write-PackagePickerHelpItem -Shortcut 'D' -Description 'toggle winget --skip-dependencies for the current package'
                 }
 
                 if ($hasSourceFilter)
@@ -2061,14 +2089,7 @@ function Install-PlatformPackage
 
                     $sourceHint = if ($hasSourceFilter) { "S: [$($availableSources[$sourceFilterIndex])]  " } else { '' }
                     $sourceSummary = if ($hasSourceFilter) { "source: $($availableSources[$sourceFilterIndex])" } else { '' }
-                    $selectionHint = if ($showInteractive)
-                    {
-                        'Keys: Space select  I interactive installer  Enter install  V details  A toggle all'
-                    }
-                    else
-                    {
-                        'Keys: Space select  Enter install  V details  A toggle all'
-                    }
+                    $selectionHint = 'Keys: Space select  Enter install  V details  A toggle all'
                     $navigationHint = "Nav: ${sourceHint}Home/End/PgUp/PgDn  ?: help  Q/Esc/Ctrl+C cancel"
                     if ($ReturnToPlatformPackageManagerOnBackKey)
                     {
@@ -2082,19 +2103,15 @@ function Install-PlatformPackage
                     $headerLines += Format-PickerFrameLine -Text (GetPlatformPackagePickerSelectionBar -SelectedCount $selectedKeys.Count -TotalCount $allPackages.Count) -ForegroundColor Cyan
                     $footerLines = @(
                         (Format-PickerFrameLine -Text $selectionHint -ForegroundColor White)
+                        if ($showWingetOptions)
+                        {
+                            Format-PickerFrameLine -Text 'Winget: I interactive installer  D skip dependencies' -ForegroundColor White
+                        }
                         (Format-PickerFrameLine -Text $navigationHint -ForegroundColor DarkGray)
                     )
                     $bodyLines = @()
-                    if ($showInteractive)
-                    {
-                        $bodyLines += Format-PickerFrameLine -Text ('  {0} {1} {2} {3} {4} {5} {6} {7}' -f 'Sel', (Format-PickerCell -Text 'UI' -Width 3), (Format-PickerCell -Text 'Name' -Width $nameWidth), (Format-PickerCell -Text 'Id' -Width $idWidth), (Format-PickerCell -Text 'Ver' -Width $versionWidth), (Format-PickerCell -Text 'Typ' -Width $typeWidth), (Format-PickerCell -Text 'Src' -Width $sourceWidth), 'Inst') -ForegroundColor DarkGray
-                        $bodyLines += Format-PickerFrameLine -Text ('- {0} {1} {2} {3} {4} {5} {6} {7}' -f '---', '---', ('-' * $nameWidth), ('-' * $idWidth), ('-' * $versionWidth), ('-' * $typeWidth), ('-' * $sourceWidth), '----') -ForegroundColor DarkGray
-                    }
-                    else
-                    {
-                        $bodyLines += Format-PickerFrameLine -Text ('  {0} {1} {2} {3} {4} {5} {6}' -f 'Sel', (Format-PickerCell -Text 'Name' -Width $nameWidth), (Format-PickerCell -Text 'Id' -Width $idWidth), (Format-PickerCell -Text 'Ver' -Width $versionWidth), (Format-PickerCell -Text 'Typ' -Width $typeWidth), (Format-PickerCell -Text 'Src' -Width $sourceWidth), 'Inst') -ForegroundColor DarkGray
-                        $bodyLines += Format-PickerFrameLine -Text ('- {0} {1} {2} {3} {4} {5} {6}' -f '---', ('-' * $nameWidth), ('-' * $idWidth), ('-' * $versionWidth), ('-' * $typeWidth), ('-' * $sourceWidth), '----') -ForegroundColor DarkGray
-                    }
+                    $bodyLines += Format-PickerFrameLine -Text ('  Sel {0}{1} {2} {3} {4} {5} Inst' -f $optionHeader, (Format-PickerCell -Text 'Name' -Width $nameWidth), (Format-PickerCell -Text 'Id' -Width $idWidth), (Format-PickerCell -Text 'Ver' -Width $versionWidth), (Format-PickerCell -Text 'Typ' -Width $typeWidth), (Format-PickerCell -Text 'Src' -Width $sourceWidth)) -ForegroundColor DarkGray
+                    $bodyLines += Format-PickerFrameLine -Text ('- --- {0}{1} {2} {3} {4} {5} ----' -f $optionDivider, ('-' * $nameWidth), ('-' * $idWidth), ('-' * $versionWidth), ('-' * $typeWidth), ('-' * $sourceWidth)) -ForegroundColor DarkGray
 
                     if ($visiblePackages.Count -eq 0)
                     {
@@ -2151,15 +2168,14 @@ function Install-PlatformPackage
                         $cursorMarker = if ($i -eq $cursor) { '>' } else { ' ' }
                         $selectedMarker = if ($selectedKeys.Contains($pkgKey)) { '[x]' } else { '[ ]' }
                         $installedCell = if ($package.Installed) { 'yes ' } else { 'no  ' }
-                        if ($showInteractive)
+                        $optionMarkers = ''
+                        if ($showWingetOptions)
                         {
                             $interactiveMarker = if ($interactiveKeys.Contains($pkgKey)) { '[I]' } else { '[ ]' }
-                            $packageLine = ('{0} {1} {2} {3} {4} {5} {6} {7} {8}' -f $cursorMarker, $selectedMarker, $interactiveMarker, (Format-PickerCell -Text $package.Name -Width $nameWidth), (Format-PickerCell -Text $package.Id -Width $idWidth), (Format-PickerCell -Text $package.Version -Width $versionWidth), (Format-PickerCell -Text (Get-PackageTypeDisplay -Type $package.Type) -Width $typeWidth), (Format-PickerCell -Text $package.Source -Width $sourceWidth), $installedCell)
+                            $skipMarker = if ($skipDependencyKeys.Contains($pkgKey)) { '[D]' } else { '[ ]' }
+                            $optionMarkers = '{0} {1,-6} ' -f $interactiveMarker, $skipMarker
                         }
-                        else
-                        {
-                            $packageLine = ('{0} {1} {2} {3} {4} {5} {6} {7}' -f $cursorMarker, $selectedMarker, (Format-PickerCell -Text $package.Name -Width $nameWidth), (Format-PickerCell -Text $package.Id -Width $idWidth), (Format-PickerCell -Text $package.Version -Width $versionWidth), (Format-PickerCell -Text (Get-PackageTypeDisplay -Type $package.Type) -Width $typeWidth), (Format-PickerCell -Text $package.Source -Width $sourceWidth), $installedCell)
-                        }
+                        $packageLine = ('{0} {1} {2}{3} {4} {5} {6} {7} {8}' -f $cursorMarker, $selectedMarker, $optionMarkers, (Format-PickerCell -Text $package.Name -Width $nameWidth), (Format-PickerCell -Text $package.Id -Width $idWidth), (Format-PickerCell -Text $package.Version -Width $versionWidth), (Format-PickerCell -Text (Get-PackageTypeDisplay -Type $package.Type) -Width $typeWidth), (Format-PickerCell -Text $package.Source -Width $sourceWidth), $installedCell)
                         if ($package.Installed)
                         {
                             $bodyLines += Format-PickerFrameLine -Text $packageLine -ForegroundColor DarkGray
@@ -2314,10 +2330,18 @@ function Install-PlatformPackage
                         }
                         'I'
                         {
-                            if ($showInteractive)
+                            if ($showWingetOptions)
                             {
                                 $pkgKey = Get-PackagePickerKey -Package $visiblePackages[$cursor]
                                 if ($interactiveKeys.Contains($pkgKey)) { [void]$interactiveKeys.Remove($pkgKey) } else { [void]$interactiveKeys.Add($pkgKey) }
+                            }
+                        }
+                        'D'
+                        {
+                            if ($showWingetOptions)
+                            {
+                                $pkgKey = Get-PackagePickerKey -Package $visiblePackages[$cursor]
+                                if ($skipDependencyKeys.Contains($pkgKey)) { [void]$skipDependencyKeys.Remove($pkgKey) } else { [void]$skipDependencyKeys.Add($pkgKey) }
                             }
                         }
                         'S'
@@ -2354,6 +2378,10 @@ function Install-PlatformPackage
                             {
                                 $pkgKey = Get-PackagePickerKey -Package $pkg
                                 $pkg | Add-Member -NotePropertyName 'Interactive' -NotePropertyValue ($interactiveKeys.Contains($pkgKey)) -Force
+                                if ($showWingetOptions)
+                                {
+                                    $pkg | Add-Member -NotePropertyName 'SkipDependencies' -NotePropertyValue ($skipDependencyKeys.Contains($pkgKey)) -Force
+                                }
                             }
 
                             return $selectedPackages

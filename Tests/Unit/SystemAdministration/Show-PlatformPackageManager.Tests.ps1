@@ -50,6 +50,9 @@ Describe 'Show-PlatformPackageManager' {
         { Show-PlatformPackageManager -PackageManager brew -Interactive -PromptReader $promptReader } |
             Should-Throw -ExceptionMessage "*Parameter -Interactive*package manager 'brew'*only supported by winget*"
 
+        { Show-PlatformPackageManager -PackageManager brew -SkipDependencies -PromptReader $promptReader } |
+            Should-Throw -ExceptionMessage "*Parameter -SkipDependencies*package manager 'brew'*only supported by winget*"
+
         { Show-PlatformPackageManager -PackageManager apt -UninstallPrevious -PromptReader $promptReader } |
             Should-Throw -ExceptionMessage "*Parameter -UninstallPrevious*package manager 'apt'*only supported by winget*"
     }
@@ -335,21 +338,21 @@ Describe 'Show-PlatformPackageManager' {
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Flags: SkipRefresh, FilterSource=msstore' } -Times 3
     }
 
-    It 'forwards interactive mode to winget install and upgrade workflows' {
+    It 'forwards interactive mode and dependency skipping to winget install and upgrade workflows' {
         Mock -CommandName Install-PlatformPackage -MockWith {}
         Mock -CommandName Upgrade-PlatformPackage -MockWith {}
         $promptReader = & $script:NewPromptReader @('2', 'git', '1', 'q')
 
-        $result = @(Show-PlatformPackageManager -PackageManager winget -Interactive -SkipRefresh -PromptReader $promptReader)
+        $result = @(Show-PlatformPackageManager -PackageManager winget -Interactive -SkipDependencies -SkipRefresh -PromptReader $promptReader)
 
         $result.Count | Should-Be 0
         Should-Invoke -CommandName Install-PlatformPackage -ParameterFilter {
-            $PackageManager -eq 'winget' -and $Interactive
+            $PackageManager -eq 'winget' -and $Interactive -and $SkipDependencies
         } -Times 1
         Should-Invoke -CommandName Upgrade-PlatformPackage -ParameterFilter {
-            $PackageManager -eq 'winget' -and $Interactive
+            $PackageManager -eq 'winget' -and $Interactive -and $SkipDependencies
         } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*Interactive*' } -Times 3
+        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*Interactive*SkipDependencies*' } -Times 3
     }
 
     It 'routes upgrade options and forwards winget uninstall-previous' {

@@ -25,6 +25,15 @@ Describe 'Install-PlatformPackage' {
             $script:Invocations.Count | Should-Be 0
         }
 
+        It 'rejects dependency skipping before invoking a non-winget manager' {
+            $runner = & $script:NewPackageCommandRunner @{}
+
+            { Install-PlatformPackage -PackageManager brew -Name git -SkipDependencies -CommandRunner $runner -Confirm:$false } |
+                Should-Throw -ExceptionMessage "*Parameter -SkipDependencies*package manager 'brew'*only supported by winget*"
+
+            $script:Invocations.Count | Should-Be 0
+        }
+
         It 'rejects NoSudo for package managers that do not use sudo' {
             $runner = & $script:NewPackageCommandRunner @{}
 
@@ -57,6 +66,16 @@ Describe 'Install-PlatformPackage' {
 
             $result.Installed | Should-Be 1
             ($script:Invocations | Where-Object { $_.Key -eq 'winget install --id Git.Git --exact --accept-source-agreements --accept-package-agreements --interactive' }).StreamOutput | Should-BeTruthy
+        }
+
+        It 'passes skip-dependencies to direct winget installs' {
+            $runner = & $script:NewPackageCommandRunner @{
+                'winget install --id Git.Git --exact --accept-source-agreements --accept-package-agreements --skip-dependencies' = Get-TestCommandResponse
+            }
+
+            $result = Install-PlatformPackage -PackageManager winget -Name Git.Git -SkipDependencies -CommandRunner $runner -Confirm:$false
+
+            $result.Installed | Should-Be 1
         }
 
         It 'promotes the full failure message into informational results' {
@@ -193,6 +212,7 @@ Describe 'Install-PlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Install-PlatformPackage Help' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Enter: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'install selected packages, or the current package if none are selected' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'NoDeps|skip[- ]dependencies' } -Times 0
         }
 
         It 'shows and skips an installed Homebrew search result' {
@@ -310,9 +330,45 @@ Describe 'Install-PlatformPackage' {
 
             $result.Installed | Should-Be 1
             ($script:Invocations | Where-Object { $_.Key -eq 'winget install --id Git.Git --exact --source winget --accept-source-agreements --accept-package-agreements --interactive' }).StreamOutput | Should-BeTruthy
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  I interactive installer  Enter install  V details  A toggle all' } -Times 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Winget: I interactive installer  D skip dependencies' } -Times 2
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s+Sel\s+UI\s+' } -Times 2
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^> \[ \] \[I\]' } -Times 1
+        }
+
+        It 'toggles dependency skipping per winget install row with initial setting <enabled>' -ForEach @(
+            @{ enabled = $false }
+            @{ enabled = $true }
+        ) {
+            $search = @{
+                Sources = @(@{
+                        SourceDetails = @{ Name = 'winget' }
+                        Packages = @(
+                            @{ PackageName = 'Git'; PackageIdentifier = 'Git.Git'; Version = '2.45.1' }
+                            @{ PackageName = 'Git LFS'; PackageIdentifier = 'GitHub.GitLFS'; Version = '3.5.1' }
+                        )
+                    })
+            } | ConvertTo-Json -Depth 6 -Compress
+            $runner = & $script:NewPackageCommandRunner @{
+                'winget search git --accept-source-agreements --output json' = Get-TestCommandResponse -Output @($search)
+                'winget list --accept-source-agreements --output json' = Get-TestCommandResponse -Output @('{"Sources":[{"Packages":[]}]}')
+                'winget install --id Git.Git --exact --source winget --accept-source-agreements --accept-package-agreements --skip-dependencies' = Get-TestCommandResponse
+                'winget install --id GitHub.GitLFS --exact --source winget --accept-source-agreements --accept-package-agreements' = Get-TestCommandResponse
+            }
+            $keyReader = & $script:NewKeyReader -Values @(
+                [ConsoleKeyInfo]::new('?', [ConsoleKey]::Oem2, $true, $false, $false)
+                [ConsoleKeyInfo]::new('x', [ConsoleKey]::X, $false, $false, $false)
+                if ($enabled) { [ConsoleKeyInfo]::new([Char]0, [ConsoleKey]::DownArrow, $false, $false, $false) }
+                [ConsoleKeyInfo]::new('d', [ConsoleKey]::D, $false, $false, $false)
+                [ConsoleKeyInfo]::new('a', [ConsoleKey]::A, $false, $false, $false)
+                [ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false)
+            )
+
+            $result = Install-PlatformPackage -PackageManager winget -Query git -SkipDependencies:$enabled -CommandRunner $runner -KeyReader $keyReader -Confirm:$false
+
+            $result.Installed | Should-Be 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Sel\s+UI\s+NoDeps\s+Name' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '\[x\] \[ \] \[D\]\s+Git\s+' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'toggle winget --skip-dependencies' } -Times 1
         }
 
         It 'does not suppress terminal echo when a custom key reader drives winget details' -Skip:($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows) {

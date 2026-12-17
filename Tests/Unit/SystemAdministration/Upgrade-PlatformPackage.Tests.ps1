@@ -34,6 +34,15 @@ Describe 'Upgrade-PlatformPackage' {
             $script:Invocations.Count | Should-Be 0
         }
 
+        It 'rejects dependency skipping before invoking a non-winget manager' {
+            $runner = & $script:NewPackageCommandRunner @{}
+
+            { Upgrade-PlatformPackage -PackageManager apt -SkipDependencies -CommandRunner $runner -Confirm:$false } |
+                Should-Throw -ExceptionMessage "*Parameter -SkipDependencies*package manager 'apt'*only supported by winget*"
+
+            $script:Invocations.Count | Should-Be 0
+        }
+
         It 'rejects NoSudo for package managers that do not use sudo' {
             $runner = & $script:NewPackageCommandRunner @{}
 
@@ -497,6 +506,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Upgrade-PlatformPackage Help' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Enter: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'upgrade selected packages' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'NoDeps|skip[- ]dependencies' } -Times 0
         }
 
         It 'renders only the current viewport for long upgrade lists' {
@@ -687,6 +697,42 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'U remove old version\s+I interactive installer' } -Times 3
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s+Sel\s+RmOld\s+UI\s+' } -Times 3
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^> \[x\] \[ \]\s+\[I\]' } -Times 1
+        }
+
+        It 'toggles dependency skipping per winget upgrade row with initial setting <enabled>' -ForEach @(
+            @{ enabled = $false }
+            @{ enabled = $true }
+        ) {
+            $updates = @{
+                Sources = @(@{
+                        SourceDetails = @{ Name = 'winget' }
+                        Packages = @(
+                            @{ PackageName = 'Git'; PackageIdentifier = 'Git.Git'; Version = '2.43.0'; Available = '2.44.0' }
+                            @{ PackageName = 'Git LFS'; PackageIdentifier = 'GitHub.GitLFS'; Version = '3.5.0'; Available = '3.5.1' }
+                        )
+                    })
+            } | ConvertTo-Json -Depth 6 -Compress
+            $runner = & $script:NewPackageCommandRunner @{
+                'winget upgrade --accept-source-agreements --output json' = Get-TestCommandResponse -Output @($updates)
+                'winget upgrade --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements --skip-dependencies' = Get-TestCommandResponse
+                'winget upgrade --id GitHub.GitLFS --exact --source winget --accept-package-agreements --accept-source-agreements' = Get-TestCommandResponse
+            }
+            $keyReader = & $script:NewKeyReader -Values @(
+                [ConsoleKeyInfo]::new('?', [ConsoleKey]::Oem2, $true, $false, $false)
+                [ConsoleKeyInfo]::new('x', [ConsoleKey]::X, $false, $false, $false)
+                if ($enabled) { [ConsoleKeyInfo]::new([Char]0, [ConsoleKey]::DownArrow, $false, $false, $false) }
+                [ConsoleKeyInfo]::new('d', [ConsoleKey]::D, $false, $false, $false)
+                [ConsoleKeyInfo]::new('a', [ConsoleKey]::A, $false, $false, $false)
+                [ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false)
+            )
+
+            $result = Upgrade-PlatformPackage -PackageManager winget -SkipRefresh -SkipDependencies:$enabled -CommandRunner $runner -KeyReader $keyReader -Confirm:$false
+
+            $result.Upgraded | Should-Be 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Sel\s+RmOld\s+UI\s+NoDeps\s+Name' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '\[x\] \[ \]\s+\[ \] \[D\]\s+Git\s+' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'D skip dependencies' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'toggle winget --skip-dependencies' } -Times 1
         }
 
         It 'does not suppress terminal echo when a custom key reader drives winget details' -Skip:($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows) {
@@ -950,7 +996,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             ($script:Invocations | Where-Object { $_.Key -eq 'winget upgrade --id Git.Git --exact --source msstore --accept-package-agreements --accept-source-agreements' }).StreamOutput | Should-BeTruthy
         }
 
-        It 'passes interactive mode to winget upgrades' {
+        It 'combines dependency skipping with interactive mode for all winget upgrades' {
             $wingetUpgradeJson = @{
                 Sources = @(
                     @{
@@ -968,13 +1014,13 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             } | ConvertTo-Json -Depth 6 -Compress
             $runner = & $script:NewPackageCommandRunner @{
                 'winget upgrade --accept-source-agreements --output json' = Get-TestCommandResponse -Output @($wingetUpgradeJson)
-                'winget upgrade --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements --interactive' = Get-TestCommandResponse -Output @('winget interactive upgrade output')
+                'winget upgrade --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements --interactive --skip-dependencies' = Get-TestCommandResponse -Output @('winget interactive upgrade output')
             }
 
-            $result = Upgrade-PlatformPackage -PackageManager winget -SkipRefresh -All -Interactive -CommandRunner $runner -Confirm:$false
+            $result = Upgrade-PlatformPackage -PackageManager winget -SkipRefresh -All -Interactive -SkipDependencies -CommandRunner $runner -Confirm:$false
 
             $result.Upgraded | Should-Be 1
-            ($script:Invocations | Where-Object { $_.Key -eq 'winget upgrade --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements --interactive' }).StreamOutput | Should-BeTruthy
+            ($script:Invocations | Where-Object { $_.Key -eq 'winget upgrade --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements --interactive --skip-dependencies' }).StreamOutput | Should-BeTruthy
         }
 
         It 'decodes winget uninstall command failures when streamed output is unavailable' {

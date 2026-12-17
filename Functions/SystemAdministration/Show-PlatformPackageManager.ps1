@@ -35,6 +35,11 @@
         in either picker to toggle interactive mode for the current package. Using this
         parameter with another package manager throws an unsupported-parameter error.
 
+    .PARAMETER SkipDependencies
+        Initially enables winget --skip-dependencies for install and upgrade picker rows.
+        Press D to toggle it for the current package. Other package managers do not
+        support this switch.
+
     .PARAMETER Purge
         Requests package-manager-specific purge or zap behavior when launching removal.
 
@@ -98,6 +103,9 @@
 
         [Parameter()]
         [Switch]$Interactive,
+
+        [Parameter()]
+        [Switch]$SkipDependencies,
 
         [Parameter()]
         [Switch]$Purge,
@@ -985,6 +993,11 @@
                 $flags += 'Interactive'
             }
 
+            if ($SkipDependencies)
+            {
+                $flags += 'SkipDependencies'
+            }
+
             if ($Purge)
             {
                 $flags += 'Purge'
@@ -1096,6 +1109,11 @@
             if ($Interactive -and $ManagerName -ne 'winget')
             {
                 throw "Parameter -Interactive is not supported by package manager '$ManagerName'. It is only supported by winget."
+            }
+
+            if ($SkipDependencies -and $ManagerName -ne 'winget')
+            {
+                throw "Parameter -SkipDependencies is not supported by package manager '$ManagerName'. It is only supported by winget."
             }
 
             if ($NoSudo -and $ManagerName -notin @('apt', 'apk'))
@@ -1676,6 +1694,11 @@
                 $parameters.Interactive = $true
             }
 
+            if ($SkipDependencies)
+            {
+                $parameters.SkipDependencies = $true
+            }
+
             $result = @(Invoke-PlatformPackageManagerFunction -FunctionName 'Install-PlatformPackage' -FileName 'Install-PlatformPackage.ps1' -Parameters $parameters -Invocation {
                     param([Hashtable]$InvocationParameters)
                     Install-PlatformPackage @InvocationParameters
@@ -1706,6 +1729,11 @@
             if ($Interactive)
             {
                 $parameters.Interactive = $true
+            }
+
+            if ($SkipDependencies)
+            {
+                $parameters.SkipDependencies = $true
             }
 
             if ($NoSudo)
