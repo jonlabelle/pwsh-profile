@@ -813,28 +813,24 @@ Describe 'Show-PlatformPackageManager' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*git -> gettext*' } -Times 1
         }
 
-        It 'explains that winget reverse dependency lookup is unavailable' {
+        It 'skips the direction picker and uses DependsOn for winget' {
+            $runner = & $script:NewPackageCommandRunner @{
+                'winget show --id Git.Git --exact --accept-source-agreements' = Get-TestCommandResponse -Output @(
+                    'Dependencies:'
+                    '  Package Dependencies:'
+                    '    Microsoft.VCRedist.2015+.x64'
+                )
+            }
             Mock -CommandName Show-InstalledPlatformPackage -MockWith {
                 [PSCustomObject]@{ Name = 'Git'; Id = 'Git.Git'; Type = '' }
             }
-            $promptReader = & $script:NewPromptReader @('5', '2', 'n', 'q')
+            $promptReader = & $script:NewPromptReader @('5', 'n', 'q')
 
-            $result = @(Show-PlatformPackageManager -PackageManager winget -PromptReader $promptReader)
-
-            $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*winget does not expose reverse dependency metadata*' } -Times 1
-        }
-
-        It 'rejects partial Both dependency lookup for winget' {
-            Mock -CommandName Show-InstalledPlatformPackage -MockWith {
-                [PSCustomObject]@{ Name = 'Git'; Id = 'Git.Git'; Type = '' }
-            }
-            $promptReader = & $script:NewPromptReader @('5', '3', 'n', 'q')
-
-            $result = @(Show-PlatformPackageManager -PackageManager winget -PromptReader $promptReader)
+            $result = @(Show-PlatformPackageManager -PackageManager winget -CommandRunner $runner -PromptReader $promptReader)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like "*Direction 'Both' is not supported by winget*Choose DependsOn*" } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Dependency direction:' } -Times 0 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*Git -> Microsoft.VCRedist.2015+.x64*' } -Times 1
         }
 
         It 'keeps action results on a dedicated screen until the next action is chosen' {
