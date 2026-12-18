@@ -9,6 +9,7 @@
   },
 
   "powershell.codeFormatting.preset": "Allman",
+  "powershell.codeFormatting.pipelineIndentationStyle": "IncreaseIndentationForFirstPipeline",
   "powershell.codeFormatting.autoCorrectAliases": true,
   "powershell.codeFormatting.trimWhitespaceAroundPipe": true,
   "powershell.codeFormatting.useCorrectCasing": true,

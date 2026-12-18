@@ -25,6 +25,7 @@ $rules.PSUseConsistentWhitespace.CheckOperator = $editor.'powershell.codeFormatt
 $rules.PSUseConsistentWhitespace.IgnoreAssignmentOperatorInsideHashTable = $editor.'powershell.codeFormatting.alignPropertyValuePairs'
 $rules.PSUseConsistentWhitespace.CheckPipeForRedundantWhitespace = $editor.'powershell.codeFormatting.trimWhitespaceAroundPipe'
 $rules.PSUseConsistentWhitespace.CheckParameter = $editor.'powershell.codeFormatting.whitespaceBetweenParameters'
+$rules.PSUseConsistentIndentation.PipelineIndentation = $editor.'powershell.codeFormatting.pipelineIndentationStyle'
 $rules.PSUseCorrectCasing.Enable = $editor.'powershell.codeFormatting.useCorrectCasing'
 $settings.IncludeRules += 'PSAvoidUsingCmdletAliases', 'PSAvoidUsingDoubleQuotesForConstantString'
 $rules.PSAvoidUsingCmdletAliases = @{ Enable = $editor.'powershell.codeFormatting.autoCorrectAliases' }
