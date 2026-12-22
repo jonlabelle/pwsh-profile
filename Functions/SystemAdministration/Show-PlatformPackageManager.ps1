@@ -151,6 +151,12 @@
         $packageThemeArrow = [String][Char]0x2192
         $packageThemeKeyboard = [String][Char]0x2328
 
+        if (-not (Test-Path -LiteralPath 'Function:\GetPlatformPackagePickerControlLines'))
+        {
+            $pickerControlsPath = Join-Path -Path $PSScriptRoot -ChildPath 'Private/GetPlatformPackagePickerControlLines.ps1'
+            . $pickerControlsPath
+        }
+
         function Write-PackageThemeText
         {
             param(
@@ -194,7 +200,7 @@
                 $bufferWidth = [Console]::BufferWidth
                 if ($bufferWidth -gt 0)
                 {
-                    $dashboardWidth = [Math]::Min(104, [Math]::Max(60, $bufferWidth - 1))
+                    $dashboardWidth = [Math]::Min(104, [Math]::Max(40, $bufferWidth - 1))
                 }
             }
             catch
@@ -308,6 +314,24 @@
                 Write-PackageThemeText (' ' * $remainingWidth) -NoNewline
             }
             Write-PackageThemeText " $packageThemeVertical" -ForegroundColor Cyan
+        }
+
+        function Write-PlatformPackageManagerControls
+        {
+            param([System.Collections.IDictionary]$Groups)
+
+            $contentWidth = (Get-PlatformPackageManagerDashboardWidth) - 4
+            Write-PlatformPackageManagerPanelBorder -Position Top -Title 'Controls'
+            foreach ($line in (GetPlatformPackagePickerControlLines -Groups $Groups -ContentWidth $contentWidth))
+            {
+                $segments = foreach ($segment in $line.Segments)
+                {
+                    [PSCustomObject]@{ Text = $segment.Text; Color = $segment.ForegroundColor }
+                }
+                Write-PlatformPackageManagerPanelLine -Segment $segments
+            }
+            Write-PlatformPackageManagerPanelBorder -Position Bottom
+            Write-PackageThemeText ''
         }
 
         function Get-PlatformPackageManagerDependencyPath
@@ -1521,21 +1545,10 @@
                     Write-PackageThemeText ''
                 }
 
-                $controlText = if ($KeyReader -or -not $PromptReader)
-                {
-                    'Any key return  Q/Esc/Ctrl+C quit  ?: help'
-                }
-                else
-                {
-                    'Enter return  Q quit  ?: help'
-                }
-                Write-PlatformPackageManagerPanelBorder -Position Top -Title 'Controls'
-                Write-PlatformPackageManagerPanelLine -Segment @(
-                    [PSCustomObject]@{ Text = "$packageThemeKeyboard  "; Color = 'Cyan' }
-                    [PSCustomObject]@{ Text = $controlText; Color = 'DarkGray' }
-                )
-                Write-PlatformPackageManagerPanelBorder -Position Bottom
-                Write-PackageThemeText ''
+                $quitKey = if ($KeyReader -or -not $PromptReader) { 'Esc' } else { 'Q' }
+                $screenControls = [ordered]@{ Enter = 'Menu'; '?' = 'Help' }
+                $screenControls[$quitKey] = 'Quit'
+                Write-PlatformPackageManagerControls -Groups ([ordered]@{ Screen = $screenControls })
 
                 $isQuit = $false
                 if ($KeyReader -or -not $PromptReader)
@@ -1979,15 +1992,10 @@
 
                 if ($SelectedIndex -ge 0)
                 {
-                    Write-PlatformPackageManagerPanelBorder -Position Top -Title 'Controls'
-                    Write-PlatformPackageManagerPanelLine -Segment @(
-                        [PSCustomObject]@{ Text = "$packageThemeKeyboard  "; Color = 'Cyan' }
-                        [PSCustomObject]@{ Text = 'Up/Down choose  '; Color = 'DarkGray' }
-                        [PSCustomObject]@{ Text = 'Enter run  '; Color = 'White' }
-                        [PSCustomObject]@{ Text = '1-6/Q jump  ?: help'; Color = 'DarkGray' }
-                    )
-                    Write-PlatformPackageManagerPanelBorder -Position Bottom
-                    Write-PackageThemeText ''
+                    Write-PlatformPackageManagerControls -Groups ([ordered]@{
+                            Actions = [ordered]@{ 'Up/Down' = 'Choose'; Enter = 'Open'; '1-6' = 'Open by number' }
+                            Screen = [ordered]@{ '?' = 'Help'; Esc = 'Quit' }
+                        })
                 }
             }
 

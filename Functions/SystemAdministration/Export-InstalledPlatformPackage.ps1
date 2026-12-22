@@ -368,12 +368,11 @@ function Export-InstalledPlatformPackage
             Write-PackageThemeText ''
             if ($CancelRequested)
             {
-                Write-PackageThemeText 'Esc cancels between dependency lookups. Ctrl+C stops the current lookup.' -ForegroundColor DarkGray
+                Write-PackageThemeText '   [Esc]' -NoNewline -ForegroundColor Cyan
+                Write-PackageThemeText ' Cancel between dependency lookups' -ForegroundColor DarkGray
             }
-            else
-            {
-                Write-PackageThemeText 'Ctrl+C stops the current lookup.' -ForegroundColor DarkGray
-            }
+            Write-PackageThemeText '[Ctrl+C]' -NoNewline -ForegroundColor Cyan
+            Write-PackageThemeText ' Stop the current lookup' -ForegroundColor DarkGray
         }
 
         function Get-PackageExportDependencyData

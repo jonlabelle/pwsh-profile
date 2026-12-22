@@ -241,6 +241,7 @@ Describe 'Export-InstalledPlatformPackage' {
         $codes | Should-ContainCollection "$escapeCharacter[0m"
         $plainOutput | Should-ContainCollection 'Exporting installed packages...'
         $plainOutput | Should-ContainCollection "File: $exportPath"
+        $plainOutput | Should-ContainCollection '[Ctrl+C]'
     }
 
     It 'exports CSV with direct dependencies' {

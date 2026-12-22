@@ -159,7 +159,11 @@ Describe 'Install-PlatformPackage' {
             ($script:Invocations | Where-Object { $_.Key -eq 'brew install --cask visual-studio-code' }).StreamOutput | Should-BeTruthy
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*CONTROLS*' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  Enter install  V details  A toggle all' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install highlighted' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install 1 selected' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Select' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Deselect' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[S\]$' } -Times 0 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "1-1 of 1 visible  $([char]0x00B7)  1 total  $([char]0x00B7)  1 selected" } -Times 1
             $escapeCharacter = [String][Char]27
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[38;5;37m" } -Times 1
@@ -184,7 +188,7 @@ Describe 'Install-PlatformPackage' {
             $result.NotSelected | Should-Be 0
             $result.Installed | Should-Be 1
             ($script:Invocations | Where-Object { $_.Key -eq 'brew install git' }).StreamOutput | Should-BeTruthy
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  Enter install  V details  A toggle all' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install highlighted' } -Times 1
         }
 
         It 'shows keyboard help from the query result picker' {
@@ -239,8 +243,9 @@ Describe 'Install-PlatformPackage' {
             $result.Skipped | Should-Be 1
             $result.Results[0].Message | Should-Be 'Package is already installed'
             @($script:Invocations | Where-Object { $_.Key -eq 'brew install jq' }).Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Current: jq' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "Id: jq  $([char]0x2022)  Source: homebrew/core  $([char]0x2022)  Publisher: Homebrew  $([char]0x2022)  Installed: yes" } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq '  jq' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^  Installed +$' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'yes' } -Times 1
             $escapeCharacter = [String][Char]27
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[38;5;244m" } -Times 2
         }
@@ -296,6 +301,7 @@ Describe 'Install-PlatformPackage' {
             $result.Installed | Should-Be 1
             @($script:Invocations | Where-Object { $_.Key -eq 'winget install --id Git.Git --exact --source winget --accept-source-agreements --accept-package-agreements' }).Count | Should-Be 0
             ($script:Invocations | Where-Object { $_.Key -eq 'winget install --id Git.Git --exact --source msstore --accept-source-agreements --accept-package-agreements' }).StreamOutput | Should-BeTruthy
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Show winget' } -Times 1
         }
 
         It 'toggles interactive mode for the current winget picker row' {
@@ -330,8 +336,8 @@ Describe 'Install-PlatformPackage' {
 
             $result.Installed | Should-Be 1
             ($script:Invocations | Where-Object { $_.Key -eq 'winget install --id Git.Git --exact --source winget --accept-source-agreements --accept-package-agreements --interactive' }).StreamOutput | Should-BeTruthy
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Winget: I interactive installer  D skip dependencies' } -Times 2
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s+Sel\s+UI\s+' } -Times 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Interactive' } -Times 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s+Sel\s+(?:Interactive|UI)\s+' } -Times 2
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^> \[ \] \[I\]' } -Times 1
         }
 
@@ -366,8 +372,11 @@ Describe 'Install-PlatformPackage' {
             $result = Install-PlatformPackage -PackageManager winget -Query git -SkipDependencies:$enabled -CommandRunner $runner -KeyReader $keyReader -Confirm:$false
 
             $result.Installed | Should-Be 2
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Sel\s+UI\s+NoDeps\s+Name' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '\[x\] \[ \] \[D\]\s+Git\s+' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install 2 selected' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Select all' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Clear all' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Sel\s+(?:Interactive|UI)\s+(?:Skip dependencies|NoDeps)\s+Name' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '\[x\] \[ \]\s+\[D\]\s+Git\s+' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'toggle winget --skip-dependencies' } -Times 1
         }
 
@@ -414,7 +423,7 @@ Describe 'Install-PlatformPackage' {
 
             $result.Selected | Should-Be 0
             $echoActions.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Description: Distributed version control system' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Distributed version control system' } -Times 1
         }
 
         It 'restores terminal echo when winget details throw in the console key reader flow' -Skip:($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows) {
@@ -533,9 +542,9 @@ Describe 'Install-PlatformPackage' {
             )
 
             $tableLines.Count | Should-BeGreaterThan 1
-            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\bVer\b'
-            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\bTyp\b'
-            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\bSrc\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Version|Ver)\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Type|Typ)\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Source|Src)\b'
             ($tableLines | Where-Object { $_ -match '^[> ] \[[ x]\]\s+' } | Select-Object -First 1) | Should-MatchString 'homebrew/core'
             (($tableLines | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum) | Should-BeLessThanOrEqual (Get-TestPickerLineLimit)
         }

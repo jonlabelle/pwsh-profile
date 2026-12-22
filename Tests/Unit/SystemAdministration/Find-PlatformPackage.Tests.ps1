@@ -342,7 +342,8 @@ Describe 'Find-PlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*CONTROLS*' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Registry query: git' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Space select  I install  V details  A toggle all' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Show homebrew/cask' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "1-3 of 3 visible  $([char]0x00B7)  3 total  $([char]0x00B7)  0 selected  $([char]0x00B7)  source: All" } -Times 1
             $escapeCharacter = [String][Char]27
             @($script:HostOutput | Where-Object { $_ -eq "$escapeCharacter[38;5;37m" }).Count | Should-BeGreaterThanOrEqual 1
@@ -434,7 +435,11 @@ Describe 'Find-PlatformPackage' {
 
             $result.Count | Should-Be 1
             $result[0].Name | Should-Be 'git'
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Space select  Enter return  I install  V details  A toggle all' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Return highlighted' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Return 1 selected' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Select' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Deselect' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Select all' } -Times 2 -Exactly
         }
 
         It 'opens the result picker with the requested source filter' {
@@ -489,8 +494,9 @@ Describe 'Find-PlatformPackage' {
 
             $result.Count | Should-Be 1
             $result[0].Source | Should-Be 'msstore'
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'S: \[msstore\]' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*winget*' -and $Object -notlike '*msstore*' } -Times 0 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*source: msstore*' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Show winget' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^[> ] \[[ x]\].*\bwinget\b' } -Times 0 -Exactly
         }
 
         It 'keeps picker table rows within the current console width' {
@@ -542,9 +548,9 @@ Describe 'Find-PlatformPackage' {
             )
 
             $tableLines.Count | Should-BeGreaterThan 1
-            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\bVer\b'
-            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\bTyp\b'
-            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\bSrc\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Version|Ver)\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Type|Typ)\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Source|Src)\b'
             ($tableLines | Where-Object { $_ -match '^[> ] \[[ x]\]\s+' } | Select-Object -First 1) | Should-MatchString 'homebrew/core'
             (($tableLines | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum) | Should-BeLessThanOrEqual (Get-TestPickerLineLimit)
         }
@@ -567,7 +573,7 @@ Describe 'Find-PlatformPackage' {
 
             $result.Count | Should-Be 1
             $result[0].Name | Should-Be 'git'
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Space select  Enter return  I install  V details  A toggle all' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Return highlighted' } -Times 1
         }
 
         It 'installs the selected package from the interactive browser' {
@@ -647,9 +653,9 @@ Describe 'Find-PlatformPackage' {
             $result = @(Find-PlatformPackage -PackageManager winget -CommandRunner $runner -QueryReader $queryReader -KeyReader $keyReader)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Description: <press V to load>' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Description: retrieving description...' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Description: Distributed version control system' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Press V to load' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Loading description...' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Distributed version control system' } -Times 1
             @($script:Invocations | Where-Object { $_.Key -eq 'winget show --id Git.Git --exact --accept-source-agreements --output json' }).Count | Should-Be 1
         }
 
@@ -700,7 +706,7 @@ Describe 'Find-PlatformPackage' {
 
             $result.Count | Should-Be 0
             $echoActions.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Description: Distributed version control system' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Distributed version control system' } -Times 1
         }
 
         It 'restores terminal echo when winget details throw in the console key reader flow' -Skip:($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows) {

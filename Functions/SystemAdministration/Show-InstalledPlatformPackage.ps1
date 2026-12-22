@@ -30,9 +30,9 @@ function Show-InstalledPlatformPackage
 
     .PARAMETER ExplicitOnly
         Opens the browser with packages identified by the native package manager as
-        explicitly requested. Press I in the browser to switch inventory scope. Homebrew
-        casks are omitted, WinGet is unsupported, and APK world constraints are preserved
-        in matching package records.
+        explicitly requested. Press I in the browser to switch between all installed packages
+        and explicitly requested packages. Homebrew casks are omitted, WinGet is unsupported,
+        and APK world constraints are preserved in matching package records.
 
     .PARAMETER FilterSource
         Sets the initial source filter in the interactive browser. When specified, the browser
@@ -226,16 +226,10 @@ function Show-InstalledPlatformPackage
         $packageThemeCritical = $packageThemeEscape + '[91m'
         $packageThemeReset = $packageThemeEscape + '[0m'
 
-        if (-not (Test-Path -LiteralPath 'Function:\ConvertToPlatformPackagePickerLayout'))
+        if (-not (Test-Path -LiteralPath 'Function:\WritePlatformPackagePickerFrame'))
         {
-            $pickerLayoutPath = Join-Path -Path $PSScriptRoot -ChildPath 'Private/ConvertToPlatformPackagePickerLayout.ps1'
-            . $pickerLayoutPath
-        }
-
-        if (-not (Test-Path -LiteralPath 'Function:\GetPlatformPackagePickerEmptyState'))
-        {
-            $pickerEmptyStatePath = Join-Path -Path $PSScriptRoot -ChildPath 'Private/GetPlatformPackagePickerEmptyState.ps1'
-            . $pickerEmptyStatePath
+            $pickerFramePath = Join-Path -Path $PSScriptRoot -ChildPath 'Private/WritePlatformPackagePickerFrame.ps1'
+            . $pickerFramePath
         }
 
         if (-not (Test-Path -LiteralPath 'Function:\GetPlatformPackagePickerSelectionBar'))
@@ -842,6 +836,7 @@ function Show-InstalledPlatformPackage
             $isDependencySelection = $PickerMode -eq 'Dependency'
             $allPackages = $InstalledPackages
             $packageManagerDisplayName = $allPackages[0].PackageManagerDisplayName
+            $supportsRequestedPackages = $allPackages[0].PackageManager -ne 'winget'
             $isExplicitOnly = $ExplicitOnly.IsPresent
             $uniqueSources = @($allPackages | ForEach-Object { $_.Source } | Where-Object { -not [String]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique)
             $hasEmptySource = @($allPackages | Where-Object { [String]::IsNullOrWhiteSpace($_.Source) }).Count -gt 0
@@ -948,13 +943,7 @@ function Show-InstalledPlatformPackage
                 {
                     while ($true)
                     {
-                        Clear-Host
-                        Write-PackageThemeText 'Filter installed packages' -ForegroundColor Cyan
-                        Write-PackageThemeText 'Type package name text to match Name or Id.' -ForegroundColor DarkGray
-                        Write-PackageThemeText ''
-                        Write-PackageThemeText "Current filter: $workingFilter" -ForegroundColor White
-                        Write-PackageThemeText ''
-                        Write-PackageThemeText 'Enter: apply filter  Backspace: delete  Ctrl+U: clear  Esc/Ctrl+C: cancel' -ForegroundColor DarkGray
+                        WritePlatformPackagePickerFilter -Title 'Filter installed packages' -Value $workingFilter -FrameWidth $pickerFrameWidth -ConsoleWidth (Get-PickerConsoleBufferWidth) -RenderState $pickerRenderState
 
                         $filterKey = & $KeyReader
                         $isFilterControlC = $filterKey.Key -eq [ConsoleKey]::C -and (($filterKey.Modifiers -band [ConsoleModifiers]::Control) -eq [ConsoleModifiers]::Control)
@@ -1093,7 +1082,10 @@ function Show-InstalledPlatformPackage
                     [Int32]$CurrentPageSize = 0,
 
                     [Parameter()]
-                    [Int32]$RenderedLineCount = 0
+                    [Int32]$RenderedLineCount = 0,
+
+                    [Parameter()]
+                    [Int32]$LinesPerPackage = 1
                 )
 
                 if ($RequestedPageSize -gt 0)
@@ -1124,7 +1116,8 @@ function Show-InstalledPlatformPackage
                             # In-place redraw has no trailing newline; the Write-Host fallback needs one spare row.
                             $trailingRowCount = if ($pickerRenderState.UseInPlaceRedraw) { 0 } else { 1 }
                             $targetLineCount = $windowHeight - $trailingRowCount
-                            $adjustedPageSize = $CurrentPageSize + $targetLineCount - $RenderedLineCount
+                            $pageSizeAdjustment = [Int32][Math]::Floor(($targetLineCount - $RenderedLineCount) / $LinesPerPackage)
+                            $adjustedPageSize = $CurrentPageSize + $pageSizeAdjustment
                             return [Math]::Min([Math]::Max(1, $adjustedPageSize), [Math]::Max(1, $ItemCount))
                         }
 
@@ -1265,88 +1258,25 @@ function Show-InstalledPlatformPackage
                     return 119
                 }
 
-                return [Math]::Max(60, ($bufferWidth - 1))
+                return [Math]::Max(40, ($bufferWidth - 1))
             }
 
-            function Get-PackagePickerTableLineWidth
-            {
-                param(
-                    [Parameter(Mandatory)]
-                    [PSCustomObject]$ColumnWidths,
-
-                    [Parameter()]
-                    [Switch]$IncludesSelection
-                )
-
-                $prefixWidth = if ($IncludesSelection) { 6 } else { 2 }
-                return $prefixWidth + [Int32]$ColumnWidths.Name + 1 + [Int32]$ColumnWidths.Id + 1 + [Int32]$ColumnWidths.Version + 1 + [Int32]$ColumnWidths.Type + 1 + [Int32]$ColumnWidths.Source
-            }
-
-            function Compress-PackagePickerTableWidths
-            {
-                param(
-                    [Parameter(Mandatory)]
-                    [PSCustomObject]$ColumnWidths,
-
-                    [Parameter(Mandatory)]
-                    [Int32]$MaximumWidth,
-
-                    [Parameter()]
-                    [Switch]$IncludesSelection
-                )
-
-                $minimumWidths = @{
-                    Name = 8
-                    Id = 10
-                    Version = 7
-                    Type = 3
-                    Source = 5
-                }
-                $shrinkOrder = @('Id', 'Name', 'Version', 'Source', 'Type')
-
-                while ((Get-PackagePickerTableLineWidth -ColumnWidths $ColumnWidths -IncludesSelection:$IncludesSelection.IsPresent) -gt $MaximumWidth)
-                {
-                    $shrunk = $false
-                    foreach ($columnName in $shrinkOrder)
-                    {
-                        if ([Int32]$ColumnWidths.$columnName -gt [Int32]$minimumWidths[$columnName])
-                        {
-                            $ColumnWidths.$columnName = [Int32]$ColumnWidths.$columnName - 1
-                            $shrunk = $true
-                            if ((Get-PackagePickerTableLineWidth -ColumnWidths $ColumnWidths -IncludesSelection:$IncludesSelection.IsPresent) -le $MaximumWidth)
-                            {
-                                break
-                            }
-                        }
-                    }
-
-                    if (-not $shrunk)
-                    {
-                        break
-                    }
-                }
-
-                return $ColumnWidths
-            }
-
+            $leadingColumns = @(if ($EnableSelection) { 'Selected' })
             $pickerFrameWidth = Get-PackagePickerFrameWidth
-            $columnWidths = [PSCustomObject]@{
+            $preferredWidths = [ordered]@{
                 Name = Get-PackagePickerTextMaximum -Values @($InstalledPackages | ForEach-Object { $_.Name }) -Minimum 12 -Maximum 30
                 Id = Get-PackagePickerTextMaximum -Values @($InstalledPackages | ForEach-Object { $_.Id }) -Minimum 14 -Maximum 32
                 Version = Get-PackagePickerTextMaximum -Values @($InstalledPackages | ForEach-Object { $_.InstalledVersion }) -Minimum 8 -Maximum 16
                 Type = Get-PackagePickerTextMaximum -Values @($InstalledPackages | ForEach-Object { Get-PackageTypeDisplay -Type $_.Type }) -Minimum 3 -Maximum 7
                 Source = Get-PackagePickerTextMaximum -Values @($InstalledPackages | ForEach-Object { $_.Source }) -Minimum 5 -Maximum 32
             }
-            $columnWidths = Compress-PackagePickerTableWidths -ColumnWidths $columnWidths -MaximumWidth ($pickerFrameWidth - 4) -IncludesSelection:$EnableSelection.IsPresent
-            $nameWidth = [Int32]$columnWidths.Name
-            $idWidth = [Int32]$columnWidths.Id
-            $versionWidth = [Int32]$columnWidths.Version
-            $typeWidth = [Int32]$columnWidths.Type
-            $sourceWidth = [Int32]$columnWidths.Source
+            $tableLayout = $null
             $requestedPageSize = $PageSize
             $pageSize = Get-PackagePickerPageSize -RequestedPageSize $requestedPageSize -ItemCount $InstalledPackages.Count
+            $pageSizeLimit = [Int32]::MaxValue
 
             $selectedKeys = [System.Collections.Generic.HashSet[String]]::new([System.StringComparer]::OrdinalIgnoreCase)
+            $selectionCache = @{}
             $wingetDescriptionAttempted = @{}
             $pendingWingetDescriptionLookupKey = ''
             $cursor = 0
@@ -1554,153 +1484,99 @@ function Show-InstalledPlatformPackage
                 return $combinedLines
             }
 
+            function Get-PickerControlGroups
+            {
+                $groups = [ordered]@{}
+                $hasVisiblePackages = $visiblePackages.Count -gt 0
+                if ($hasVisiblePackages)
+                {
+                    if ($showDependencyPanel)
+                    {
+                        if (-not $isDependencySelection)
+                        {
+                            $groups['Actions'] = [ordered]@{ E = 'Export' }
+                        }
+                    }
+                    else
+                    {
+                        if ($EnableSelection)
+                        {
+                            $isCurrentPackageSelected = $selectedKeys.Contains((Get-PackagePickerKey -Package $currentPackage))
+                            $enterAction = if ($isDependencySelection) { 'Inspect' } else { 'Return' }
+                            $groups['Actions'] = [ordered]@{
+                                Enter = if ($selectedCount -gt 0) { "$enterAction $selectedCount selected" } else { "$enterAction highlighted" }
+                                Space = if ($isCurrentPackageSelected) { 'Deselect' } else { 'Select' }
+                                A = if ($allVisibleSelected) { 'Clear all' } else { 'Select all' }
+                            }
+                        }
+                        if (-not $isDependencySelection)
+                        {
+                            $packageGroup = if ($EnableSelection) { 'Package' } else { 'Actions' }
+                            $groups[$packageGroup] = [ordered]@{ R = 'Remove'; U = 'Upgrade'; E = 'Export' }
+                        }
+                    }
+
+                    $browse = [ordered]@{ 'Up/Down' = 'Move' }
+                    if (-not $showDependencyPanel)
+                    {
+                        $browse['D'] = 'Dependencies'
+                    }
+                    $groups['Browse'] = $browse
+                }
+
+                $filters = [ordered]@{
+                    F = if ([String]::IsNullOrWhiteSpace($nameFilterText)) { 'Set name/ID filter' } else { 'Edit name/ID filter' }
+                }
+                if ($supportsRequestedPackages)
+                {
+                    $filters['I'] = if ($isExplicitOnly) { 'Show all installed' } else { 'Show requested only' }
+                }
+                if ($hasSourceFilter)
+                {
+                    $nextSource = $availableSources[$nextSourceFilterIndex]
+                    $filters['S'] = if ($nextSource -eq 'All') { 'Show all sources' } else { "Show $nextSource" }
+                }
+                $groups['Filters'] = $filters
+
+                $screen = [ordered]@{ '?' = 'Help'; Esc = 'Exit' }
+                if ($showDependencyPanel)
+                {
+                    $screen['Backspace'] = 'Package list'
+                }
+                elseif ($ReturnToPlatformPackageManagerOnBackKey)
+                {
+                    $screen['Backspace'] = 'Menu'
+                }
+                $groups['Screen'] = $screen
+                return $groups
+            }
+
             function Write-PickerFrame
             {
                 param(
-                    [Parameter()]
                     [Object[]]$HeaderLines = @(),
-
-                    [Parameter()]
                     [Object[]]$BodyLines = @(),
-
-                    [Parameter()]
-                    [Object[]]$FooterLines = @(),
-
-                    [Parameter()]
+                    [Object[]]$AfterDetailsLines = @(),
+                    [String]$EmptyStateHint = '',
                     [Switch]$MeasureOnly
                 )
 
-                $boxVertical = [String][Char]0x2502
-
-                $currentBufferWidth = Get-PickerConsoleBufferWidth
-                if ($currentBufferWidth -gt 0)
-                {
-                    $pickerRenderState.ConsoleBufferWidth = $currentBufferWidth
+                $frameParameters = @{
+                    HeaderLines = $HeaderLines
+                    BodyLines = $BodyLines
+                    AfterDetailsLines = $AfterDetailsLines
+                    EmptyStateHint = $EmptyStateHint
+                    ControlGroups = Get-PickerControlGroups
+                    Package = $currentPackage
+                    DetailMode = 'Installed'
+                    DescriptionPending = $isCurrentWingetDescriptionPending
+                    CanLoadDescription = $canResolveCurrentWingetDescription
+                    FrameWidth = $pickerFrameWidth
+                    ConsoleWidth = Get-PickerConsoleBufferWidth
+                    RenderState = $pickerRenderState
+                    MeasureOnly = $MeasureOnly
                 }
-
-                $frameWidth = $pickerFrameWidth
-                if ($pickerRenderState.UseInPlaceRedraw -and $pickerRenderState.ConsoleBufferWidth -gt 0)
-                {
-                    $frameWidth = [Math]::Max(40, ([Int32]$pickerRenderState.ConsoleBufferWidth - 1))
-                }
-
-                $contentWidth = [Math]::Max(1, $frameWidth - 4)
-                $minimumLineCount = if ($MeasureOnly) { 0 } else { $pickerRenderState.RenderedLineCount }
-                $outputLines = @(ConvertToPlatformPackagePickerLayout -HeaderLines $HeaderLines -BodyLines $BodyLines -FooterLines $FooterLines -FrameWidth $frameWidth -MinimumLineCount $minimumLineCount -AllowWidthExpansion:(-not $pickerRenderState.UseInPlaceRedraw))
-                $frameWidth = $outputLines[0].Text.Length
-                $contentWidth = $frameWidth - 4
-
-                if ($MeasureOnly)
-                {
-                    return $outputLines.Count
-                }
-
-                if (-not $pickerRenderState.UseInPlaceRedraw)
-                {
-                    Clear-Host
-                    foreach ($line in $outputLines)
-                    {
-                        if ($line.Kind -eq 'Border')
-                        {
-                            Write-PackageThemeText $line.Text -ForegroundColor Cyan
-                        }
-                        elseif ($line.Kind -eq 'Panel')
-                        {
-                            Write-PackageThemeText "$boxVertical " -NoNewline -ForegroundColor Cyan
-                            Write-PackageThemeText $line.Text -NoNewline -ForegroundColor $line.ForegroundColor
-                            Write-PackageThemeText (' ' * ([Math]::Max(0, $contentWidth - $line.Text.Length))) -NoNewline
-                            Write-PackageThemeText " $boxVertical" -ForegroundColor Cyan
-                        }
-                        elseif (@($line.Segments).Count -gt 0)
-                        {
-                            for ($segmentIndex = 0; $segmentIndex -lt $line.Segments.Count; $segmentIndex++)
-                            {
-                                if ($segmentIndex -lt ($line.Segments.Count - 1))
-                                {
-                                    Write-PackageThemeText $line.Segments[$segmentIndex].Text -NoNewline -ForegroundColor $line.Segments[$segmentIndex].ForegroundColor
-                                }
-                                else
-                                {
-                                    Write-PackageThemeText $line.Segments[$segmentIndex].Text -ForegroundColor $line.Segments[$segmentIndex].ForegroundColor
-                                }
-                            }
-                        }
-                        else
-                        {
-                            Write-PackageThemeText $line.Text -ForegroundColor $line.ForegroundColor
-                        }
-                    }
-
-                    return
-                }
-
-                try
-                {
-                    [Console]::SetCursorPosition(0, 0)
-                    for ($lineIndex = 0; $lineIndex -lt $outputLines.Count; $lineIndex++)
-                    {
-                        if ($lineIndex -gt 0)
-                        {
-                            [Console]::Write("`r`n")
-                        }
-
-                        $line = $outputLines[$lineIndex]
-                        $lineColor = switch ([String]$line.ForegroundColor)
-                        {
-                            { $_ -in 'Green', 'DarkGreen', 'Cyan', 'DarkCyan' } { $packageThemeAccent; break }
-                            { $_ -in 'Gray', 'DarkGray' } { $packageThemeMuted; break }
-                            { $_ -in 'Yellow', 'DarkYellow' } { $packageThemeWarning; break }
-                            { $_ -in 'Red', 'DarkRed' } { $packageThemeCritical; break }
-                            default { '' }
-                        }
-                        if (@($line.Segments).Count -gt 0)
-                        {
-                            $styledSegments = foreach ($segment in $line.Segments)
-                            {
-                                $segmentColor = switch ([String]$segment.ForegroundColor)
-                                {
-                                    'White' { $packageThemeEscape + '[97m'; break }
-                                    { $_ -in 'Green', 'DarkGreen', 'Cyan', 'DarkCyan' } { $packageThemeAccent; break }
-                                    { $_ -in 'Gray', 'DarkGray' } { $packageThemeMuted; break }
-                                    { $_ -in 'Yellow', 'DarkYellow' } { $packageThemeWarning; break }
-                                    { $_ -in 'Red', 'DarkRed' } { $packageThemeCritical; break }
-                                    default { '' }
-                                }
-                                if ($segmentColor)
-                                {
-                                    "$segmentColor$($segment.Text)$packageThemeReset"
-                                }
-                                else
-                                {
-                                    [String]$segment.Text
-                                }
-                            }
-                            $lineText = ($styledSegments -join '') + (' ' * [Math]::Max(0, $frameWidth - $line.Text.Length))
-                        }
-                        elseif ($line.Kind -eq 'Border')
-                        {
-                            $lineText = "$packageThemeAccent$($line.Text)$packageThemeReset"
-                        }
-                        elseif ($line.Kind -eq 'Panel')
-                        {
-                            $panelText = $line.Text.PadRight($contentWidth)
-                            $styledText = if ($lineColor) { "$lineColor$panelText$packageThemeReset" } else { $panelText }
-                            $lineText = "$packageThemeAccent$boxVertical $packageThemeReset$styledText$packageThemeAccent $boxVertical$packageThemeReset"
-                        }
-                        else
-                        {
-                            $plainText = $line.Text.PadRight($frameWidth)
-                            $lineText = if ($lineColor) { "$lineColor$plainText$packageThemeReset" } else { $plainText }
-                        }
-                        [Console]::Write($lineText)
-                    }
-                    $pickerRenderState.RenderedLineCount = $outputLines.Count
-                }
-                catch
-                {
-                    $pickerRenderState.UseInPlaceRedraw = $false
-                    Write-PickerFrame -HeaderLines $HeaderLines -BodyLines $BodyLines -FooterLines $FooterLines
-                }
+                WritePlatformPackagePickerFrame @frameParameters
             }
 
             function Clear-PickerFrame
@@ -1967,7 +1843,10 @@ function Show-InstalledPlatformPackage
                 Write-PackagePickerHelpItem -Shortcut 'Up/Down' -Description 'move one package'
                 Write-PackagePickerHelpItem -Shortcut 'PageUp/PageDown' -Description 'move one page'
                 Write-PackagePickerHelpItem -Shortcut 'Home/End' -Description 'move to the first or last package'
-                Write-PackagePickerHelpItem -Shortcut 'I' -Description 'toggle between all installed and explicitly requested packages'
+                if ($supportsRequestedPackages)
+                {
+                    Write-PackagePickerHelpItem -Shortcut 'I' -Description 'switch between all installed and explicitly requested packages'
+                }
 
                 if ($hasSourceFilter)
                 {
@@ -1983,7 +1862,7 @@ function Show-InstalledPlatformPackage
                 Write-PackageThemeText ''
                 Write-PackageThemeText "$([char]0x25B8) ACTIONS" -ForegroundColor Cyan
                 Write-PackagePickerHelpItem -Shortcut 'D' -Description 'open or close the dependency view for the current package'
-                Write-PackagePickerHelpItem -Shortcut 'B' -Description 'return to the package list from the dependency view'
+                Write-PackagePickerHelpItem -Shortcut 'B, Backspace, Delete, or LeftArrow' -Description 'return to the package list from the dependency view'
                 Write-PackagePickerHelpItem -Shortcut 'V' -Description 'load a missing winget description when available'
                 if (-not $isDependencySelection)
                 {
@@ -1992,6 +1871,10 @@ function Show-InstalledPlatformPackage
                     Write-PackagePickerHelpItem -Shortcut 'U' -Description 'upgrade the current package (with confirmation)'
                 }
                 Write-PackagePickerHelpItem -Shortcut 'Q, Esc, or Ctrl+C' -Description 'exit the browser'
+                if ($ReturnToPlatformPackageManagerOnBackKey)
+                {
+                    Write-PackagePickerHelpItem -Shortcut 'Backspace or Delete' -Description 'return to the package manager menu'
+                }
                 Write-PackagePickerHelpItem -Shortcut '?' -Description 'show this help'
 
                 if ($EnableSelection)
@@ -1999,7 +1882,7 @@ function Show-InstalledPlatformPackage
                     Write-PackageThemeText ''
                     Write-PackageThemeText "$([char]0x25C6) SELECTION" -ForegroundColor Cyan
                     Write-PackagePickerHelpItem -Shortcut 'Space' -Description 'select or clear the current package'
-                    Write-PackagePickerHelpItem -Shortcut 'A' -Description 'select or clear all visible packages'
+                    Write-PackagePickerHelpItem -Shortcut 'A' -Description 'select all matches, or deselect them if all are selected'
                     $enterDescription = if ($isDependencySelection) { 'inspect selected packages, or the current package if none are selected' } else { 'return selected packages, or the current package if none are selected' }
                     Write-PackagePickerHelpItem -Shortcut 'Enter' -Description $enterDescription
                 }
@@ -2606,6 +2489,10 @@ function Show-InstalledPlatformPackage
                         $topIndex = $maxTopIndex
                     }
 
+                    $nextSourceFilterIndex = ($sourceFilterIndex + 1) % $availableSources.Count
+                    $allVisibleSelected = $EnableSelection -and (TestPlatformPackagePickerAllSelected -Packages $visiblePackages -SelectedKeys $selectedKeys -GetPackageKey ${function:Get-PackagePickerKey})
+                    $selectedPackages = GetPlatformPackagePickerSelectedPackages -Packages $allPackages -SelectedKeys $selectedKeys -GetPackageKey ${function:Get-PackagePickerKey} -Cache $selectionCache
+                    $selectedCount = $selectedPackages.Count
                     $bottomIndex = [Math]::Min($visiblePackages.Count - 1, $topIndex + $pageSize - 1)
                     $currentPackage = if ($visiblePackages.Count -gt 0) { $visiblePackages[$cursor] } else { $null }
                     $currentPackageLookupKey = if ($null -ne $currentPackage -and -not [String]::IsNullOrWhiteSpace($currentPackage.Id))
@@ -2636,7 +2523,15 @@ function Show-InstalledPlatformPackage
                         (Format-PickerFrameLine -Text "$pickerTitle / $($packageManagerDisplayName.ToUpperInvariant())" -ForegroundColor Cyan)
                     )
                     $bodyLines = @()
-                    $footerLines = @()
+
+                    if ($showDependencyPanel -and $null -eq $currentPackage)
+                    {
+                        $showDependencyPanel = $false
+                        $pickerRenderState.UseInPlaceRedraw = [Bool]$dependencyPanelRestoreInPlaceRedraw
+                        $pickerRenderState.RenderedLineCount = 0
+                        $dependencyPanelRestoreInPlaceRedraw = $null
+                        $pendingDependencyPanelPackage = $null
+                    }
 
                     if ($showDependencyPanel -and $null -ne $currentPackage -and $dependencyPanelPackageKey -ne $currentPackageLookupKey)
                     {
@@ -2650,67 +2545,24 @@ function Show-InstalledPlatformPackage
                         )
                     }
 
-                    $sourceHint = if ($hasSourceFilter) { "S: [$($availableSources[$sourceFilterIndex])]  " } else { '' }
-                    $nameFilterHintValue = if ([String]::IsNullOrWhiteSpace($nameFilterText)) { 'all' } else { $nameFilterText }
-                    $nameFilterHint = "F: [$nameFilterHintValue]  "
-                    $inventoryScopeHint = if ($isExplicitOnly) { 'I: explicit-only' } else { 'I: all packages' }
-
                     if ($showDependencyPanel)
                     {
-                        $currentVersion = if ([String]::IsNullOrWhiteSpace($currentPackage.InstalledVersion)) { 'n/a' } else { $currentPackage.InstalledVersion }
-                        $currentSource = if ([String]::IsNullOrWhiteSpace($currentPackage.Source)) { 'n/a' } else { $currentPackage.Source }
-                        $currentPublisher = if ([String]::IsNullOrWhiteSpace($currentPackage.Publisher)) { 'n/a' } else { $currentPackage.Publisher }
-                        $currentDescription = if (-not [String]::IsNullOrWhiteSpace($currentPackage.Description))
-                        {
-                            $currentPackage.Description
-                        }
-                        elseif (-not [String]::IsNullOrWhiteSpace($currentPackage.Notes))
-                        {
-                            $currentPackage.Notes
-                        }
-                        elseif ($isCurrentWingetDescriptionPending)
-                        {
-                            'retrieving description...'
-                        }
-                        elseif ($currentPackage.PackageManager -eq 'winget' -and -not [String]::IsNullOrWhiteSpace($currentPackageLookupKey))
-                        {
-                            if ($wingetDescriptionAttempted.ContainsKey($currentPackageLookupKey)) { 'description unavailable' } else { '<press V to load>' }
-                        }
-                        else
-                        {
-                            'n/a'
-                        }
-
                         $inventorySummary = if ($isExplicitOnly) { 'inventory: explicitly requested' } else { 'inventory: all installed' }
-                        $dependencyFilterSummary = @($inventorySummary, "filter: $nameFilterHintValue")
+                        $dependencyFilterSummary = @($inventorySummary)
+                        if (-not [String]::IsNullOrWhiteSpace($nameFilterText))
+                        {
+                            $dependencyFilterSummary += "filter: $nameFilterText"
+                        }
                         if ($hasSourceFilter)
                         {
                             $dependencyFilterSummary += "source: $($availableSources[$sourceFilterIndex])"
-                        }
-
-                        $dependencyPanelKeys = if ($isDependencySelection)
-                        {
-                            "Keys: B/Backspace/Delete/LeftArrow back  V details  ${inventoryScopeHint}  ${nameFilterHint}"
-                        }
-                        else
-                        {
-                            "Keys: B/Backspace/Delete/LeftArrow back  V details  E export  ${inventoryScopeHint}  ${nameFilterHint}"
                         }
 
                         $headerLines = @(
                             (Format-PickerFrameLine -Text "PACKAGE RELATIONSHIPS / $($packageManagerDisplayName.ToUpperInvariant())" -ForegroundColor Cyan)
                             (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount (-1) -FilterText ($dependencyFilterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor White)
                         )
-                        $footerLines = @(
-                            (Format-PickerFrameLine -Text $dependencyPanelKeys -ForegroundColor White)
-                            (Format-PickerFrameLine -Text "Nav: ${sourceHint}Home/End/PgUp/PgDn  ?: help  Q/Esc/Ctrl+C exit" -ForegroundColor DarkGray)
-                        )
-                        $bodyLines = @(
-                            (Format-PickerFrameLine -Text "$([char]0x25C7) PACKAGE DETAILS" -ForegroundColor Cyan)
-                            (Format-PickerFrameLine -Text ('Current: {0}' -f $currentPackage.Name) -ForegroundColor White)
-                            (Format-PickerFrameLine -Text ('Id: {0}  {1}  Source: {2}  {1}  Publisher: {3}' -f $currentPackage.Id, ([char]0x2022), $currentSource, $currentPublisher) -ForegroundColor DarkGray)
-                            (Format-PickerFrameLine -Text ('Version: {0}' -f $currentVersion) -ForegroundColor DarkGray)
-                            (Format-PickerFrameLine -Text ('Description: {0}' -f $currentDescription) -ForegroundColor DarkGray)
+                        $relationshipLines = @(
                             ''
                             (Format-PickerFrameLine -Text "$([char]0x25C9) RELATIONSHIPS" -ForegroundColor Cyan)
                             (Format-PickerFrameLine -Text 'Dependencies [DependsOn + RequiredBy]' -ForegroundColor White)
@@ -2720,34 +2572,31 @@ function Show-InstalledPlatformPackage
                         {
                             if ($dependencySection.Direction -eq 'Resolving')
                             {
-                                $bodyLines += ''
+                                $relationshipLines += ''
                                 foreach ($dependencyLine in $dependencySection.Lines)
                                 {
-                                    $bodyLines += Format-PickerFrameLine -Text $dependencyLine -ForegroundColor DarkGray
+                                    $relationshipLines += Format-PickerFrameLine -Text $dependencyLine -ForegroundColor DarkGray
                                 }
 
                                 continue
                             }
 
-                            $bodyLines += ''
-                            $bodyLines += Format-PickerFrameLine -Text ("Dependencies [$($dependencySection.Direction)]") -ForegroundColor White
+                            $relationshipLines += ''
+                            $relationshipLines += Format-PickerFrameLine -Text ("Dependencies [$($dependencySection.Direction)]") -ForegroundColor White
 
                             if (-not [String]::IsNullOrWhiteSpace($dependencySection.Error))
                             {
-                                $bodyLines += Format-PickerFrameLine -Text ("Dependency lookup failed: $($dependencySection.Error)") -ForegroundColor DarkYellow
+                                $relationshipLines += Format-PickerFrameLine -Text ("Dependency lookup failed: $($dependencySection.Error)") -ForegroundColor DarkYellow
                                 continue
                             }
 
                             foreach ($dependencyLine in $dependencySection.Lines)
                             {
-                                $bodyLines += $dependencyLine
+                                $relationshipLines += $dependencyLine
                             }
                         }
 
-                        $bodyLines += ''
-                        $bodyLines += Format-PickerFrameLine -Text "$([char]0x25C8) NAVIGATION" -ForegroundColor Cyan
-                        $bodyLines += Format-PickerFrameLine -Text 'Press B/Backspace/Delete/LeftArrow to return to the package list.' -ForegroundColor DarkGray
-                        Write-PickerFrame -HeaderLines $headerLines -BodyLines $bodyLines -FooterLines $footerLines
+                        Write-PickerFrame -HeaderLines $headerLines -AfterDetailsLines $relationshipLines
 
                         if ($null -ne $pendingDependencyPanelPackage)
                         {
@@ -2769,65 +2618,27 @@ function Show-InstalledPlatformPackage
                     }
                     else
                     {
-                        $managerNavigationHint = if ($ReturnToPlatformPackageManagerOnBackKey) { '  Backspace/Delete: menu' } else { '' }
                         $inventorySummary = if ($isExplicitOnly) { 'inventory: explicitly requested' } else { 'inventory: all installed' }
+                        $filterSummary = @($inventorySummary)
+                        if (-not [String]::IsNullOrWhiteSpace($nameFilterText))
+                        {
+                            $filterSummary += "filter: $nameFilterText"
+                        }
+                        if ($hasSourceFilter)
+                        {
+                            $filterSummary += "source: $($availableSources[$sourceFilterIndex])"
+                        }
+
+                        $selectedSummary = if ($EnableSelection) { $selectedCount } else { -1 }
+                        $headerLines += Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedSummary -FilterText ($filterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor White
                         if ($EnableSelection)
                         {
-                            $filterSummary = @($inventorySummary, "filter: $nameFilterHintValue")
-                            if ($hasSourceFilter)
-                            {
-                                $filterSummary += "source: $($availableSources[$sourceFilterIndex])"
-                            }
-                            $headerLines += Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedKeys.Count -FilterText ($filterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor White
-                            $headerLines += Format-PickerFrameLine -Text (GetPlatformPackagePickerSelectionBar -SelectedCount $selectedKeys.Count -TotalCount $allPackages.Count) -ForegroundColor Cyan
-                            $selectionControls = if ($isDependencySelection)
-                            {
-                                "Keys: Space select  Enter inspect  D preview  V details  ${inventoryScopeHint}  A toggle all  F: [$nameFilterHintValue]"
-                            }
-                            else
-                            {
-                                "Keys: Space select  Enter return  D deps  V details  E export  R remove  U upgrade  ${inventoryScopeHint}  A toggle all  F: [$nameFilterHintValue]"
-                            }
-                            $footerLines = @(
-                                (Format-PickerFrameLine -Text $selectionControls -ForegroundColor White)
-                                (Format-PickerFrameLine -Text "Nav: ${sourceHint}Home/End/PgUp/PgDn  ?: help  Q/Esc/Ctrl+C exit$managerNavigationHint" -ForegroundColor DarkGray)
-                            )
-                            $bodyLines += Format-PickerFrameLine -Text ('  {0} {1} {2} {3} {4} {5}' -f 'Sel', (Format-PickerCell -Text 'Name' -Width $nameWidth), (Format-PickerCell -Text 'Id' -Width $idWidth), (Format-PickerCell -Text 'Ver' -Width $versionWidth), (Format-PickerCell -Text 'Typ' -Width $typeWidth), (Format-PickerCell -Text 'Src' -Width $sourceWidth)) -ForegroundColor DarkGray
-                            $bodyLines += Format-PickerFrameLine -Text ('- {0} {1} {2} {3} {4} {5}' -f '---', ('-' * $nameWidth), ('-' * $idWidth), ('-' * $versionWidth), ('-' * $typeWidth), ('-' * $sourceWidth)) -ForegroundColor DarkGray
-                        }
-                        else
-                        {
-                            $filterSummary = @($inventorySummary, "filter: $nameFilterHintValue")
-                            if ($hasSourceFilter)
-                            {
-                                $filterSummary += "source: $($availableSources[$sourceFilterIndex])"
-                            }
-                            $headerLines += Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -FilterText ($filterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor White
-                            $footerLines = @(
-                                (Format-PickerFrameLine -Text "Keys: D deps  V details  E export  R remove  U upgrade  ${inventoryScopeHint}  F: [$nameFilterHintValue]" -ForegroundColor White)
-                                (Format-PickerFrameLine -Text "Nav: ${sourceHint}Home/End/PgUp/PgDn  ?: help  Q/Esc/Ctrl+C exit$managerNavigationHint" -ForegroundColor DarkGray)
-                            )
-                            $bodyLines += Format-PickerFrameLine -Text ('  {0} {1} {2} {3} {4}' -f (Format-PickerCell -Text 'Name' -Width $nameWidth), (Format-PickerCell -Text 'Id' -Width $idWidth), (Format-PickerCell -Text 'Ver' -Width $versionWidth), (Format-PickerCell -Text 'Typ' -Width $typeWidth), (Format-PickerCell -Text 'Src' -Width $sourceWidth)) -ForegroundColor DarkGray
-                            $bodyLines += Format-PickerFrameLine -Text ('- {0} {1} {2} {3} {4}' -f ('-' * $nameWidth), ('-' * $idWidth), ('-' * $versionWidth), ('-' * $typeWidth), ('-' * $sourceWidth)) -ForegroundColor DarkGray
+                            $headerLines += Format-PickerFrameLine -Text (GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count) -ForegroundColor Cyan
                         }
 
                         if ($visiblePackages.Count -eq 0)
                         {
-                            if ([String]::IsNullOrWhiteSpace($nameFilterText))
-                            {
-                                $bodyLines += GetPlatformPackagePickerEmptyState -Message 'No matching packages' -Hint 'Press I to change inventory scope or S to cycle sources.' -FrameWidth $pickerFrameWidth
-                            }
-                            else
-                            {
-                                $emptyKeys = @('F', 'I')
-                                if ($hasSourceFilter)
-                                {
-                                    $emptyKeys += 'S'
-                                }
-
-                                $bodyLines += GetPlatformPackagePickerEmptyState -Message 'No matching packages' -Hint 'Nothing matches the active filters.', "Press $($emptyKeys -join ' or ') to adjust." -FrameWidth $pickerFrameWidth
-                            }
-                            Write-PickerFrame -HeaderLines $headerLines -BodyLines $bodyLines -FooterLines $footerLines
+                            Write-PickerFrame -HeaderLines $headerLines -EmptyStateHint 'Try changing the active filters.'
 
                             $key = Read-PackagePickerNavigationKey
                             if ($null -eq $key)
@@ -2854,7 +2665,7 @@ function Show-InstalledPlatformPackage
 
                             if ($hasSourceFilter -and $key.Key -eq [ConsoleKey]::S)
                             {
-                                $sourceFilterIndex = ($sourceFilterIndex + 1) % $availableSources.Count
+                                $sourceFilterIndex = $nextSourceFilterIndex
                                 $visiblePackages = @(Get-FilteredVisiblePackages -SourceIndex $sourceFilterIndex -NameFilter $nameFilterText)
                                 $cursor = 0
                                 $topIndex = 0
@@ -2905,21 +2716,33 @@ function Show-InstalledPlatformPackage
                             continue
                         }
 
+                        $currentFrameWidth = Get-PackagePickerFrameWidth
+                        if ($null -eq $tableLayout -or $tableLayout.AvailableWidth -ne $currentFrameWidth)
+                        {
+                            $tableLayout = GetPlatformPackagePickerTableLayout -PreferredWidths $preferredWidths -AvailableWidth $currentFrameWidth -LeadingColumns $leadingColumns
+                        }
+                        $columnWidths = $tableLayout.ColumnWidths
+                        $bodyLines += Format-PickerFrameLine -Text $tableLayout.Header -ForegroundColor DarkGray
+                        $bodyLines += Format-PickerFrameLine -Text $tableLayout.Divider -ForegroundColor DarkGray
+
                         for ($i = $topIndex; $i -le $bottomIndex; $i++)
                         {
                             $package = $visiblePackages[$i]
                             $pkgKey = Get-PackagePickerKey -Package $package
                             $cursorMarker = if ($i -eq $cursor) { '>' } else { ' ' }
 
-                            if ($EnableSelection)
-                            {
-                                $selectedMarker = if ($selectedKeys.Contains($pkgKey)) { '[x]' } else { '[ ]' }
-                                $packageLine = ('{0} {1} {2} {3} {4} {5} {6}' -f $cursorMarker, $selectedMarker, (Format-PickerCell -Text $package.Name -Width $nameWidth), (Format-PickerCell -Text $package.Id -Width $idWidth), (Format-PickerCell -Text $package.InstalledVersion -Width $versionWidth), (Format-PickerCell -Text (Get-PackageTypeDisplay -Type $package.Type) -Width $typeWidth), (Format-PickerCell -Text $package.Source -Width $sourceWidth))
-                            }
-                            else
-                            {
-                                $packageLine = ('{0} {1} {2} {3} {4} {5}' -f $cursorMarker, (Format-PickerCell -Text $package.Name -Width $nameWidth), (Format-PickerCell -Text $package.Id -Width $idWidth), (Format-PickerCell -Text $package.InstalledVersion -Width $versionWidth), (Format-PickerCell -Text (Get-PackageTypeDisplay -Type $package.Type) -Width $typeWidth), (Format-PickerCell -Text $package.Source -Width $sourceWidth))
-                            }
+                            $packageLine = @(
+                                $cursorMarker
+                                if ($EnableSelection)
+                                {
+                                    if ($selectedKeys.Contains($pkgKey)) { '[x]' } else { '[ ]' }
+                                }
+                                Format-PickerCell -Text $package.Name -Width $columnWidths.Name
+                                Format-PickerCell -Text $package.Id -Width $columnWidths.Id
+                                Format-PickerCell -Text $package.InstalledVersion -Width $columnWidths.Version
+                                Format-PickerCell -Text (Get-PackageTypeDisplay -Type $package.Type) -Width $columnWidths.Type
+                                Format-PickerCell -Text $package.Source -Width $columnWidths.Source
+                            ) -join ' '
 
                             if ($i -eq $cursor -and $EnableSelection -and $selectedKeys.Contains($pkgKey))
                             {
@@ -2939,56 +2762,34 @@ function Show-InstalledPlatformPackage
                             }
                         }
 
-                        $currentVersion = if ([String]::IsNullOrWhiteSpace($currentPackage.InstalledVersion)) { 'n/a' } else { $currentPackage.InstalledVersion }
-                        $currentSource = if ([String]::IsNullOrWhiteSpace($currentPackage.Source)) { 'n/a' } else { $currentPackage.Source }
-                        $currentPublisher = if ([String]::IsNullOrWhiteSpace($currentPackage.Publisher)) { 'n/a' } else { $currentPackage.Publisher }
-                        $currentDescription = if (-not [String]::IsNullOrWhiteSpace($currentPackage.Description))
-                        {
-                            $currentPackage.Description
-                        }
-                        elseif (-not [String]::IsNullOrWhiteSpace($currentPackage.Notes))
-                        {
-                            $currentPackage.Notes
-                        }
-                        elseif ($isCurrentWingetDescriptionPending)
-                        {
-                            'retrieving description...'
-                        }
-                        elseif ($currentPackage.PackageManager -eq 'winget' -and -not [String]::IsNullOrWhiteSpace($currentPackageLookupKey))
-                        {
-                            if ($wingetDescriptionAttempted.ContainsKey($currentPackageLookupKey)) { 'description unavailable' } else { '<press V to load>' }
-                        }
-                        else
-                        {
-                            'n/a'
-                        }
-
-                        $bodyLines += ''
-                        $bodyLines += Format-PickerFrameLine -Text "$([char]0x25C7) PACKAGE DETAILS" -ForegroundColor Cyan
-                        $bodyLines += Format-PickerFrameLine -Text ('Current: {0}' -f $currentPackage.Name) -ForegroundColor White
-                        $bodyLines += Format-PickerFrameLine -Text ('Id: {0}  {1}  Source: {2}  {1}  Publisher: {3}' -f $currentPackage.Id, ([char]0x2022), $currentSource, $currentPublisher) -ForegroundColor DarkGray
-                        $bodyLines += Format-PickerFrameLine -Text ('Version: {0}' -f $currentVersion) -ForegroundColor DarkGray
-                        $bodyLines += Format-PickerFrameLine -Text ('Description: {0}' -f $currentDescription) -ForegroundColor DarkGray
-
+                        $afterDetailsLines = @()
                         if (-not [String]::IsNullOrWhiteSpace($actionStatus))
                         {
-                            $bodyLines += ''
-                            $bodyLines += @(Get-PackageActionNoticeFrameLines -Text $actionStatus -TextColor $actionStatusColor)
+                            $afterDetailsLines += ''
+                            $afterDetailsLines += @(Get-PackageActionNoticeFrameLines -Text $actionStatus -TextColor $actionStatusColor)
                         }
 
                         if ($requestedPageSize -le 0)
                         {
                             # Measure the fully wrapped frame before drawing so automatic paging fills the window.
-                            $renderedLineCount = Write-PickerFrame -HeaderLines $headerLines -BodyLines $bodyLines -FooterLines $footerLines -MeasureOnly
-                            $adjustedPageSize = Get-PackagePickerPageSize -RequestedPageSize $requestedPageSize -ItemCount $visiblePackages.Count -CurrentPageSize $pageSize -RenderedLineCount $renderedLineCount
+                            $measurement = Write-PickerFrame -HeaderLines $headerLines -BodyLines $bodyLines -AfterDetailsLines $afterDetailsLines -MeasureOnly
+                            $linesPerPackage = [Int32][Math]::Ceiling($tableLayout.RowWidth / $measurement.FrameWidth)
+                            $adjustedPageSize = Get-PackagePickerPageSize -RequestedPageSize $requestedPageSize -ItemCount $visiblePackages.Count -CurrentPageSize $pageSize -RenderedLineCount $measurement.LineCount -LinesPerPackage $linesPerPackage
+                            if ($adjustedPageSize -lt $pageSize)
+                            {
+                                # A longer viewport summary can add a line at a larger page size.
+                                $pageSizeLimit = $pageSize - 1
+                            }
+                            $adjustedPageSize = [Math]::Min($adjustedPageSize, $pageSizeLimit)
                             if ($adjustedPageSize -ne $pageSize)
                             {
                                 $pageSize = $adjustedPageSize
                                 continue
                             }
+                            $pageSizeLimit = [Int32]::MaxValue
                         }
 
-                        Write-PickerFrame -HeaderLines $headerLines -BodyLines $bodyLines -FooterLines $footerLines
+                        Write-PickerFrame -HeaderLines $headerLines -BodyLines $bodyLines -AfterDetailsLines $afterDetailsLines
                     }
 
                     if ($isCurrentWingetDescriptionPending)
@@ -3082,7 +2883,6 @@ function Show-InstalledPlatformPackage
                         {
                             if ($EnableSelection)
                             {
-                                $allVisibleSelected = @($visiblePackages | Where-Object { -not $selectedKeys.Contains((Get-PackagePickerKey -Package $_)) }).Count -eq 0
                                 if ($allVisibleSelected)
                                 {
                                     foreach ($vp in $visiblePackages) { $null = $selectedKeys.Remove((Get-PackagePickerKey -Package $vp)) }
@@ -3290,7 +3090,7 @@ function Show-InstalledPlatformPackage
                         {
                             if ($hasSourceFilter)
                             {
-                                $sourceFilterIndex = ($sourceFilterIndex + 1) % $availableSources.Count
+                                $sourceFilterIndex = $nextSourceFilterIndex
                                 $visiblePackages = @(Get-FilteredVisiblePackages -SourceIndex $sourceFilterIndex -NameFilter $nameFilterText)
                                 $cursor = 0
                                 $topIndex = 0
@@ -3350,7 +3150,6 @@ function Show-InstalledPlatformPackage
 
                             Clear-PickerFrame
 
-                            $selectedPackages = @($allPackages | Where-Object { $selectedKeys.Contains((Get-PackagePickerKey -Package $_)) })
                             if ($selectedPackages.Count -eq 0)
                             {
                                 $selectedPackages = @($visiblePackages[$cursor])

@@ -126,7 +126,7 @@ Describe 'Show-PlatformPackageManager' {
         $result.Count | Should-Be 0
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Platform Package Manager' } -Times 2
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'INSTALLED PACKAGES / HOMEBREW' } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*Backspace/Delete: menu*' } -Times 1
+        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 1
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Show installed packages' } -Times 0 -Exactly
     }
 
@@ -430,7 +430,7 @@ Describe 'Show-PlatformPackageManager' {
         $result.Count | Should-Be 0
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Platform Package Manager' } -Times 2
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'PACKAGE REMOVAL / HOMEBREW' } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*Backspace/Delete: menu*' } -Times 1
+        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 1
         @($script:Invocations | Where-Object { $_.Key -eq 'brew uninstall git' }).Count | Should-Be 0
     }
 

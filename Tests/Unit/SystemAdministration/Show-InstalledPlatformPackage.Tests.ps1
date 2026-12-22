@@ -255,8 +255,8 @@ Describe 'Show-InstalledPlatformPackage' {
             $result.Count | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*CONTROLS*' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: D deps  V details  E export  R remove  U upgrade  I: all packages  F: [all]' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Nav: Home/End/PgUp/PgDn  ?: help  Q/Esc/Ctrl+C exit' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Dependencies' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Exit' } -Times 1
             (Get-CapturedPickerText -like '*1-1 of 1 visible*inventory: all installed*filter: all*') | Should-Be $true
             $escapeCharacter = [String][Char]27
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[38;5;37m" } -Times 1
@@ -282,7 +282,7 @@ Describe 'Show-InstalledPlatformPackage' {
             $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: D deps  V details  E export  R remove  U upgrade  I: all packages  F: [all]' } -Times 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Dependencies' } -Times 2
         }
 
         It 'ignores Backspace and Delete as manager navigation when not launched by the manager' {
@@ -304,8 +304,8 @@ Describe 'Show-InstalledPlatformPackage' {
             $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: D deps  V details  E export  R remove  U upgrade  I: all packages  F: [all]' } -Times 3
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*Backspace/Delete: menu' } -Times 0 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Dependencies' } -Times 3
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 0 -Exactly
         }
 
         It 'returns to the manager menu on <Name> when manager navigation is enabled' -TestCases @(
@@ -326,8 +326,8 @@ Describe 'Show-InstalledPlatformPackage' {
             $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader -ReturnToPlatformPackageManagerOnBackKey)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: D deps  V details  E export  R remove  U upgrade  I: all packages  F: [all]' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Nav: Home/End/PgUp/PgDn  ?: help  Q/Esc/Ctrl+C exit  Backspace/Delete: menu' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Dependencies' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Menu' } -Times 1
         }
 
         It 'renders only the current viewport for long package lists' {
@@ -353,7 +353,7 @@ Describe 'Show-InstalledPlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*pkg-04*' } -Times 0 -Exactly
         }
 
-        It 'returns selected packages when PassThru is used' {
+        It 'shows the Space action for the highlighted package and returns the selection with PassThru' {
             $runner = & $script:NewPackageCommandRunner @{
                 'brew list --formula --versions' = (& $script:NewTestCommandResponse -Output @('git 2.44.0'))
                 'brew list --cask --versions' = (& $script:NewTestCommandResponse -Output @('visual-studio-code 1.89.0'))
@@ -362,17 +362,50 @@ Describe 'Show-InstalledPlatformPackage' {
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             @(
                 [System.ConsoleKeyInfo]::new(' ', [ConsoleKey]::Spacebar, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new([Char]0, [ConsoleKey]::DownArrow, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new([Char]0, [ConsoleKey]::UpArrow, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new(' ', [ConsoleKey]::Spacebar, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new(' ', [ConsoleKey]::Spacebar, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false)
             ) | ForEach-Object { $keys.Enqueue($_) }
             $keyReader = {
                 return $keys.Dequeue()
             }.GetNewClosure()
 
-            $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader -PassThru)
+            $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader -PickerPageSize 1 -PassThru)
 
             $result.Count | Should-Be 1
             $result[0].Name | Should-Be 'git'
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  Enter return  D deps  V details  E export  R remove  U upgrade  I: all packages  A toggle all  F: [all]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Return highlighted' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Return 1 selected' } -Times 1
+            $actions = [Regex]::Matches((Get-CapturedPickerText), '\[Space\] (Select|Deselect)\b').Value -join '|'
+            $actions | Should-Be '[Space] Select|[Space] Deselect|[Space] Select|[Space] Deselect|[Space] Select|[Space] Deselect'
+        }
+
+        It 'updates the bulk-selection label across pages and clears only matching packages' {
+            $runner = & $script:NewPackageCommandRunner @{
+                'brew list --formula --versions' = Get-TestCommandResponse -Output @('curl 8.7.1', 'git 2.44.0', 'git-lfs 3.5.1')
+                'brew list --cask --versions' = Get-TestCommandResponse -Output @()
+            }
+            $keyReader = & $script:NewKeyReader -Values @(
+                [ConsoleKeyInfo]::new(' ', [ConsoleKey]::Spacebar, $false, $false, $false)
+                [ConsoleKeyInfo]::new('f', [ConsoleKey]::F, $false, $false, $false)
+                [ConsoleKeyInfo]::new('g', [ConsoleKey]::G, $false, $false, $false)
+                [ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false)
+                [ConsoleKeyInfo]::new(' ', [ConsoleKey]::Spacebar, $false, $false, $false)
+                [ConsoleKeyInfo]::new('a', [ConsoleKey]::A, $false, $false, $false)
+                [ConsoleKeyInfo]::new('a', [ConsoleKey]::A, $false, $false, $false)
+                [ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false)
+            )
+
+            $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader -PickerPageSize 1 -PassThru)
+
+            $result.Count | Should-Be 1
+            $result[0].Name | Should-Be 'curl'
+            $actions = [Regex]::Matches((Get-CapturedPickerText), '\[A\] (Select|Clear) all').Value -join '|'
+            $actions | Should-Be '[A] Select all|[A] Select all|[A] Select all|[A] Select all|[A] Clear all|[A] Select all'
+            $returnActions = [Regex]::Matches((Get-CapturedPickerText), '\[Enter\] Return (highlighted|\d+ selected)').Value -join '|'
+            $returnActions | Should-Be '[Enter] Return highlighted|[Enter] Return 1 selected|[Enter] Return 1 selected|[Enter] Return 2 selected|[Enter] Return 3 selected|[Enter] Return 1 selected'
         }
 
         It 'uses a focused picker when selecting dependency lookup targets' {
@@ -390,7 +423,7 @@ Describe 'Show-InstalledPlatformPackage' {
             $result.Count | Should-Be 1
             $result[0].Name | Should-Be 'git'
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'DEPENDENCY LOOKUP / HOMEBREW' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  Enter inspect  D preview  V details  I: all packages  A toggle all  F: [all]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Inspect highlighted' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*E export*' -or $Object -like '*R remove*' -or $Object -like '*U upgrade*' } -Times 0 -Exactly
         }
 
@@ -414,7 +447,9 @@ Describe 'Show-InstalledPlatformPackage' {
 
             $result.Count | Should-Be 1
             $result[0].Name | Should-Be 'curl'
-            Should-Invoke -CommandName Write-Host -ParameterFilter { (@($Object) -join '') -like '*I: explicit-only*' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Show requested only' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Show all installed' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*inventory: explicitly requested*' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { (@($Object) -join '') -like '*NOTICE*' } -Times 0 -Exactly
         }
 
@@ -455,8 +490,8 @@ Describe 'Show-InstalledPlatformPackage' {
 
             $result.Count | Should-Be 1
             $result[0].Name | Should-Be 'git'
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  Enter return  D deps  V details  E export  R remove  U upgrade  I: all packages  A toggle all  F: [all]' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Nav: S: [All]  Home/End/PgUp/PgDn  ?: help  Q/Esc/Ctrl+C exit' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Return highlighted' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*source: All*' } -Times 1
         }
 
         It 'shows keyboard help from the picker when question mark is pressed' {
@@ -483,12 +518,12 @@ Describe 'Show-InstalledPlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Show-InstalledPlatformPackage Help' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'D: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'open or close the dependency view for the current package' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'B: ' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'B, Backspace, Delete, or LeftArrow: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'return to the package list from the dependency view' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'V: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'load a missing winget description when available' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'I: ' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'toggle between all installed and explicitly requested packages' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'switch between all installed and explicitly requested packages' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'E: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'export visible packages, or selected packages when any are selected, to JSON or CSV' } -Times 1
         }
@@ -531,13 +566,13 @@ Describe 'Show-InstalledPlatformPackage' {
             $result = @(Show-InstalledPlatformPackage -PackageManager winget -CommandRunner $runner -KeyReader $keyReader)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Description: <press V to load>' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Description: retrieving description...' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Description: Distributed version control system' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Press V to load' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Loading description...' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Distributed version control system' } -Times 1
             @($script:Invocations | Where-Object { $_.Key -eq 'winget show --id Git.Git --exact --accept-source-agreements --output json' }).Count | Should-Be 1
         }
 
-        It 'defaults source filter to winget for the winget picker when multiple sources exist' {
+        It 'starts at winget and previews the next source throughout the cycle' {
             $wingetListJson = @{
                 Sources = @(
                     @{
@@ -563,14 +598,19 @@ Describe 'Show-InstalledPlatformPackage' {
                 'winget list --accept-source-agreements --output json' = (& $script:NewTestCommandResponse -Output @($wingetListJson))
             }
 
-            $keyReader = {
+            $keyReader = & $script:NewKeyReader -Values @(
+                [ConsoleKeyInfo]::new('s', [ConsoleKey]::S, $false, $false, $false)
+                [ConsoleKeyInfo]::new('s', [ConsoleKey]::S, $false, $false, $false)
+                [ConsoleKeyInfo]::new('s', [ConsoleKey]::S, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
-            }
+            )
 
             $result = @(Show-InstalledPlatformPackage -PackageManager winget -CommandRunner $runner -KeyReader $keyReader)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'S: \[winget\]' } -Times 1
+            $sourceTransitions = [Regex]::Matches((Get-CapturedPickerText), 'source: (?:winget|All|msstore)\b|Show (?:all sources|winget|msstore)\b').Value -join '|'
+            $sourceTransitions | Should-Be 'source: winget|Show all sources|source: All|Show msstore|source: msstore|Show winget|source: winget|Show all sources'
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[I\]$' } -Times 0 -Exactly
         }
 
         It 'keeps picker table rows within the current console width' {
@@ -609,9 +649,9 @@ Describe 'Show-InstalledPlatformPackage' {
             )
 
             $tableLines.Count | Should-BeGreaterThan 1
-            ($tableLines | Where-Object { $_ -match '^\s+Name\s+' } | Select-Object -First 1) | Should-MatchString '\bVer\b'
-            ($tableLines | Where-Object { $_ -match '^\s+Name\s+' } | Select-Object -First 1) | Should-MatchString '\bTyp\b'
-            ($tableLines | Where-Object { $_ -match '^\s+Name\s+' } | Select-Object -First 1) | Should-MatchString '\bSrc\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Name\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Version|Ver)\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Name\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Type|Typ)\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Name\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Source|Src)\b'
             ($tableLines | Where-Object { $_ -match '^>\s+' } | Select-Object -First 1) | Should-MatchString 'homebrew/core'
             (($tableLines | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum) | Should-BeLessThanOrEqual (Get-TestPickerLineLimit)
         }
@@ -655,12 +695,12 @@ Describe 'Show-InstalledPlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'PACKAGE RELATIONSHIPS / HOMEBREW' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C9) RELATIONSHIPS" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C8) NAVIGATION" } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Resolving dependencies...' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Dependencies [DependsOn + RequiredBy]' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Dependencies [DependsOn]' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Dependencies [RequiredBy]' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Press B/Backspace/Delete/LeftArrow to return to the package list.' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Package list' } -Times 1
         }
 
         It 'returns from dependency view to the package list on <Name> when manager navigation is enabled' -TestCases @(
@@ -698,9 +738,9 @@ Describe 'Show-InstalledPlatformPackage' {
             $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader -ReturnToPlatformPackageManagerOnBackKey)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: D deps  V details  E export  R remove  U upgrade  I: all packages  F: [all]' } -Times 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Dependencies' } -Times 2
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'PACKAGE RELATIONSHIPS / HOMEBREW' } -Times 2
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Press B/Backspace/Delete/LeftArrow to return to the package list.' } -Times 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Package list' } -Times 2
         }
 
         It 'invokes Remove-PlatformPackage from the picker when R is confirmed' {
@@ -1046,7 +1086,9 @@ Describe 'Show-InstalledPlatformPackage' {
             $result.Count | Should-Be 1
             $result[0].Name | Should-Be 'git'
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Current filter: g' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'F: \[g\]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Set name/ID filter' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Edit name/ID filter' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*filter: g*' } -Times 1
         }
 
         It 'treats lowercase q as filter text instead of cancel' {
@@ -1071,7 +1113,7 @@ Describe 'Show-InstalledPlatformPackage' {
             $result.Count | Should-Be 1
             $result[0].Name | Should-Be 'jq'
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Current filter: q' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'F: \[q\]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*filter: q*' } -Times 1
         }
     }
 }

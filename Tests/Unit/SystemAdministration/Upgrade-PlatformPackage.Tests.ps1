@@ -432,7 +432,10 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
     }
 
     Context 'Interactive package selection' {
-        It 'treats Ctrl+C as a cancel command' {
+        It 'runs no upgrades when <Action> is pressed without a selection' -ForEach @(
+            @{ Action = 'Ctrl+C'; InputKey = [ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true) }
+            @{ Action = 'Enter'; InputKey = [ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false) }
+        ) {
             $brewJson = @{
                 formulae = @(
                     @{
@@ -450,9 +453,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
                 'brew upgrade git' = Get-TestCommandResponse -Output @('brew upgrade git output')
             }
 
-            $keyReader = {
-                [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
-            }
+            $keyReader = { $InputKey }.GetNewClosure()
 
             $result = Upgrade-PlatformPackage -PackageManager brew -SkipRefresh -CommandRunner $runner -KeyReader $keyReader -Confirm:$false
 
@@ -461,6 +462,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             $result.Upgraded | Should-Be 0
             @($script:Invocations | Where-Object { $_.Key -eq 'brew upgrade git' }).Count | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*CONTROLS*' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Skip upgrade' } -Times 1 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
         }
 
@@ -491,13 +493,20 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
                 return $keys.Dequeue()
             }.GetNewClosure()
 
-            $result = Upgrade-PlatformPackage -PackageManager brew -SkipRefresh -CommandRunner $runner -KeyReader $keyReader -Confirm:$false
+            $result = Upgrade-PlatformPackage -PackageManager brew -SkipRefresh -CommandRunner $runner -KeyReader $keyReader -ReturnToPlatformPackageManagerOnBackKey -Confirm:$false
 
             $result.Selected | Should-Be 0
             $result.Upgraded | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C8) NAVIGATION" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C2) RETURN" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Keys: Space select  Enter upgrade  V details  A toggle all  F: [all]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Actions' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq '    [Enter]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Select all' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq '   [Up/Down]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq '         [?]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Backspace or Delete: ' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'PageUp/PageDown: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "1-1 of 1 visible  $([char]0x00B7)  1 total  $([char]0x00B7)  0 selected" } -Times 1
             $escapeCharacter = [String][Char]27
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[38;5;37m" } -Times 1
@@ -506,6 +515,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Upgrade-PlatformPackage Help' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Enter: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'upgrade selected packages' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'select all matches, or deselect them if all are selected' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'NoDeps|skip[- ]dependencies' } -Times 0
         }
 
@@ -534,6 +544,42 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*pkg-02*' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*pkg-03*' } -Times 0 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*pkg-04*' } -Times 0 -Exactly
+        }
+
+        It 'aligns package details and wraps descriptions under the first line' {
+            $repeatCount = [Int32][Math]::Ceiling((Get-TestPickerLineLimit) / 16)
+            $descriptionLine = 'Git tracks changes in source code.'
+            $description = (($descriptionLine + "`n") * $repeatCount).TrimEnd()
+            $brewJson = @{
+                formulae = @(@{ name = 'git'; installed_versions = @('2.43.0'); current_version = '2.44.0'; desc = $description })
+                casks = @()
+            } | ConvertTo-Json -Depth 6 -Compress
+            $runner = & $script:NewPackageCommandRunner @{
+                'brew outdated --json=v2 --greedy' = Get-TestCommandResponse -Output @($brewJson)
+            }
+            $keyReader = & $script:NewKeyReader -Values @(
+                [ConsoleKeyInfo]::new('q', [ConsoleKey]::Q, $false, $false, $false)
+            )
+            $script:RenderedFrame = [System.Text.StringBuilder]::new()
+            Mock -CommandName Write-Host -MockWith {
+                [void]$script:RenderedFrame.Append(($Object -join ''))
+                if (-not $NoNewline)
+                {
+                    [void]$script:RenderedFrame.AppendLine()
+                }
+            }
+
+            $null = Upgrade-PlatformPackage -PackageManager brew -SkipRefresh -CommandRunner $runner -KeyReader $keyReader -Confirm:$false
+
+            $frame = $script:RenderedFrame.ToString() -replace "$([Char]27)\[[0-9;]*m", ''
+            $frame | Should-MatchString '(?m)^  git\r?$'
+            $frame | Should-MatchString "(?m)^  Version {6}2\.43\.0 $([Char]0x2192) 2\.44\.0"
+            $frame | Should-MatchString '(?m)^  ID {11}git\b'
+            $frame | Should-MatchString '\bSource +homebrew/core\b'
+            $frame | Should-MatchString '\bPublisher +Homebrew\b'
+            $descriptionLines = @(($frame -split '\r?\n') -match '^(  Description  | {15})\S')
+            $descriptionLines.Count | Should-BeGreaterThan 1
+            (($descriptionLines | ForEach-Object { $_.Substring(15) }) -join ' ') | Should-Be ($description -replace '\n', ' ')
         }
 
         It 'filters picker results by package name when F is pressed' {
@@ -568,9 +614,14 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             @($script:Invocations | Where-Object { $_.Key -eq 'brew upgrade git' }).Count | Should-Be 1
             @($script:Invocations | Where-Object { $_.Key -eq 'brew upgrade curl' }).Count | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25BE) FILTER" } -Times 2
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25CF) CONTROLS" } -Times 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Apply filter' } -Times 2
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Current filter: g' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'F: \[g\]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Set name/ID filter' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Edit name/ID filter' } -Times 2 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Select' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Deselect' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Upgrade 1 selected' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*filter: g*' } -Times 1
         }
 
         It 'treats lowercase q as filter text instead of cancel' {
@@ -605,7 +656,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             @($script:Invocations | Where-Object { $_.Key -eq 'brew upgrade jq' }).Count | Should-Be 1
             @($script:Invocations | Where-Object { $_.Key -eq 'brew upgrade git' }).Count | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Current filter: q' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'F: \[q\]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*filter: q*' } -Times 1
         }
 
         It 'upgrades only the visible package when filtering duplicate winget ids by source' {
@@ -659,7 +710,9 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             $result.Upgraded | Should-Be 1
             @($script:Invocations | Where-Object { $_.Key -eq 'winget upgrade --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements' }).Count | Should-Be 0
             ($script:Invocations | Where-Object { $_.Key -eq 'winget upgrade --id Git.Git --exact --source msstore --accept-package-agreements --accept-source-agreements' }).StreamOutput | Should-BeTruthy
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'S: \[msstore\]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[S\]$' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Show winget' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*source: msstore*' } -Times 1
         }
 
         It 'toggles interactive mode for the current winget picker row' {
@@ -694,8 +747,9 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
 
             $result.Upgraded | Should-Be 1
             ($script:Invocations | Where-Object { $_.Key -eq 'winget upgrade --id Git.Git --exact --source winget --accept-package-agreements --accept-source-agreements --interactive' }).StreamOutput | Should-BeTruthy
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'U remove old version\s+I interactive installer' } -Times 3
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s+Sel\s+RmOld\s+UI\s+' } -Times 3
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[I\]$' } -Times 3
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Interactive' } -Times 3
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s+Sel\s+(?:Remove old version|RmOld)\s+(?:Interactive|UI)\s+' } -Times 3
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^> \[x\] \[ \]\s+\[I\]' } -Times 1
         }
 
@@ -729,9 +783,12 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             $result = Upgrade-PlatformPackage -PackageManager winget -SkipRefresh -SkipDependencies:$enabled -CommandRunner $runner -KeyReader $keyReader -Confirm:$false
 
             $result.Upgraded | Should-Be 2
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Sel\s+RmOld\s+UI\s+NoDeps\s+Name' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '\[x\] \[ \]\s+\[ \] \[D\]\s+Git\s+' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'D skip dependencies' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Upgrade 2 selected' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Clear all' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'Sel\s+(?:Remove old version|RmOld)\s+(?:Interactive|UI)\s+(?:Skip dependencies|NoDeps)\s+Name' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '\[x\] \[ \]\s+\[ \]\s+\[D\]\s+Git\s+' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[D\]$' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Skip dependencies' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'toggle winget --skip-dependencies' } -Times 1
         }
 
@@ -773,7 +830,9 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
 
             $result.Selected | Should-Be 0
             $echoActions.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Description: Distributed version control system' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Press V to load' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Loading description...' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Distributed version control system' } -Times 1
         }
 
         It 'restores terminal echo when winget details throw in the console key reader flow' -Skip:($PSVersionTable.PSVersion.Major -lt 6 -or $IsWindows) {
@@ -900,16 +959,16 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
                 $script:HostOutput |
                     ForEach-Object { ([String]::Join('', [String[]]$_)) -replace "$([Char]27)\[[0-9;]*m", '' } |
                     Where-Object {
-                        $_ -match '^\s+Sel\s+RmOld\s+UI\s+' -or
+                        $_ -match '^\s+Sel\s+(?:Remove old version|RmOld)\s+(?:Interactive|UI)\s+' -or
                         $_ -match '^[> ] \[[ x]\] \[[ U]\]\s+\[[ I]\]\s+'
                     }
             )
 
             $tableLines.Count | Should-BeGreaterThan 1
-            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+RmOld\s+UI\s+' } | Select-Object -First 1) | Should-MatchString '\bInst\b'
-            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+RmOld\s+UI\s+' } | Select-Object -First 1) | Should-MatchString '\bAvail\b'
-            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+RmOld\s+UI\s+' } | Select-Object -First 1) | Should-MatchString '\bTyp\b'
-            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+RmOld\s+UI\s+' } | Select-Object -First 1) | Should-MatchString '\bSrc\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+(?:Remove old version|RmOld)\s+(?:Interactive|UI)\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Installed|Inst)\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+(?:Remove old version|RmOld)\s+(?:Interactive|UI)\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Available|Avail)\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+(?:Remove old version|RmOld)\s+(?:Interactive|UI)\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Type|Typ)\b'
+            ($tableLines | Where-Object { $_ -match '^\s+Sel\s+(?:Remove old version|RmOld)\s+(?:Interactive|UI)\s+' } | Select-Object -First 1) | Should-MatchString '\b(?:Source|Src)\b'
             ($tableLines | Where-Object { $_ -match '^[> ] \[[ x]\] \[[ U]\]\s+\[[ I]\]\s+' } | Select-Object -First 1) | Should-MatchString 'homebrew/core'
             (($tableLines | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum) | Should-BeLessThanOrEqual $limit
         }
