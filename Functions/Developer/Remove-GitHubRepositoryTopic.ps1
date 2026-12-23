@@ -116,7 +116,7 @@ function Remove-GitHubRepositoryTopic
         {
             if (-not (Get-Variable -Name 'PwshProfileGitHubConfigurationHelpers' -Scope Script -ErrorAction SilentlyContinue))
             {
-                $dependencyDirectory = Join-Path -Path $PSScriptRoot -ChildPath 'Private'
+                $dependencyDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'GitHub'
                 $dependencyPath = Join-Path -Path $dependencyDirectory -ChildPath 'GitHubConfigurationHelpers.ps1'
                 $dependencyPath = [System.IO.Path]::GetFullPath($dependencyPath)
 

@@ -93,7 +93,8 @@ $aliasLine
         [System.IO.File]::WriteAllText($filePath, $content, [System.Text.UTF8Encoding]::new($false))
     }
 
-    $privateDir = Join-Path -Path $script:TestFunctionsDir -ChildPath 'Developer/Private'
+    $developerDir = Join-Path -Path $script:TestFunctionsDir -ChildPath 'Developer'
+    $privateDir = Join-Path -Path (Join-Path -Path $developerDir -ChildPath 'Private') -ChildPath 'Docker'
     New-Item -Path $privateDir -ItemType Directory -Force | Out-Null
     $privateFunctionPath = Join-Path -Path $privateDir -ChildPath 'Invoke-DockerPrivateHelper.ps1'
     $privateFunctionContent = @'

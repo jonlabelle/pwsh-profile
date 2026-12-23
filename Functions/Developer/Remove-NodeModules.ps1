@@ -114,7 +114,8 @@ function Remove-NodeModules
         Write-Verbose 'Starting node_modules cleanup'
         if (-not (Get-Variable -Name 'PwshProfileNodeProjectDiscovery' -Scope Script -ErrorAction SilentlyContinue))
         {
-            . (Join-Path -Path $PSScriptRoot -ChildPath 'Private/NodeProjectDiscovery.ps1')
+            $helperDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'Node'
+            . (Join-Path -Path $helperDirectory -ChildPath 'NodeProjectDiscovery.ps1')
         }
 
         # Statistics tracking

@@ -25,7 +25,16 @@ BeforeAll {
     {
         if (-not (Get-Variable -Name PwshProfileGitHubConfigurationHelpers -Scope Script -ErrorAction SilentlyContinue))
         {
-            . "$PSScriptRoot/../../../Functions/Developer/Private/GitHubConfigurationHelpers.ps1"
+            $helperPath = $PSScriptRoot
+            $helperPathSegments = @(
+                '..', '..', '..'
+                'Functions', 'Developer', 'Private', 'GitHub', 'GitHubConfigurationHelpers.ps1'
+            )
+            foreach ($segment in $helperPathSegments)
+            {
+                $helperPath = Join-Path -Path $helperPath -ChildPath $segment
+            }
+            . $helperPath
         }
 
         return (Get-Variable -Name PwshProfileGitHubConfigurationHelpers -Scope Script).Value

@@ -321,7 +321,7 @@ if ($Scope -eq 'Machine' -and $script:IsWindowsPlatform)
 - Clear error messages if dependencies are missing
 - Works with relative paths using `$PSScriptRoot`
 
-For a private script that stores its helper in a script-scoped variable, check that variable with `Get-Variable -Name $helperVariableName -Scope Script -ErrorAction SilentlyContinue` before dot-sourcing the file. The Node.js commands use this pattern for [NodeProjectDiscovery.ps1](../Functions/Developer/Private/NodeProjectDiscovery.ps1).
+For a private script that stores its helper in a script-scoped variable, check that variable with `Get-Variable -Name $helperVariableName -Scope Script -ErrorAction SilentlyContinue` before dot-sourcing the file. The Node.js commands use this pattern for [NodeProjectDiscovery.ps1](../Functions/Developer/Private/Node/NodeProjectDiscovery.ps1).
 
 ## Testing and Quality
 

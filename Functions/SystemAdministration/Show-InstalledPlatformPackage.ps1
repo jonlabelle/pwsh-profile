@@ -1,6 +1,8 @@
 if (-not (Test-Path -LiteralPath 'Function:\Get-PlatformPackageSourceCompletion'))
 {
-    . (Join-Path -Path $PSScriptRoot -ChildPath 'Private/GetPlatformPackageSourceCompletion.ps1')
+    . (Join-Path -Path (
+            Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'PlatformPackage'
+        ) -ChildPath 'GetPlatformPackageSourceCompletion.ps1')
 }
 
 function Show-InstalledPlatformPackage
@@ -228,13 +230,15 @@ function Show-InstalledPlatformPackage
 
         if (-not (Test-Path -LiteralPath 'Function:\WritePlatformPackagePickerFrame'))
         {
-            $pickerFramePath = Join-Path -Path $PSScriptRoot -ChildPath 'Private/WritePlatformPackagePickerFrame.ps1'
+            $pickerDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'PlatformPackage'
+            $pickerFramePath = Join-Path -Path $pickerDirectory -ChildPath 'WritePlatformPackagePickerFrame.ps1'
             . $pickerFramePath
         }
 
         if (-not (Test-Path -LiteralPath 'Function:\GetPlatformPackagePickerSelectionBar'))
         {
-            $pickerSelectionBarPath = Join-Path -Path $PSScriptRoot -ChildPath 'Private/GetPlatformPackagePickerSelectionBar.ps1'
+            $pickerDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'PlatformPackage'
+            $pickerSelectionBarPath = Join-Path -Path $pickerDirectory -ChildPath 'GetPlatformPackagePickerSelectionBar.ps1'
             . $pickerSelectionBarPath
         }
 

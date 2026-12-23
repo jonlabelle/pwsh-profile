@@ -1,7 +1,16 @@
 #Requires -Modules Pester
 
 BeforeAll {
-    . "$PSScriptRoot/../../../../Functions/SystemAdministration/Private/WritePlatformPackagePickerFrame.ps1"
+    $helperPath = $PSScriptRoot
+    $helperPathSegments = @(
+        '..', '..', '..', '..', '..'
+        'Functions', 'SystemAdministration', 'Private', 'PlatformPackage', 'WritePlatformPackagePickerFrame.ps1'
+    )
+    foreach ($segment in $helperPathSegments)
+    {
+        $helperPath = Join-Path -Path $helperPath -ChildPath $segment
+    }
+    . $helperPath
 
     $script:ControlGroups = [ordered]@{
         Actions = [ordered]@{ Enter = 'Install'; Space = 'Select'; A = 'Select all' }

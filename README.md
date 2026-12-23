@@ -202,7 +202,7 @@ Function dependencies are lazy-loaded by the function file when needed.
 Contributions are welcome. Please keep changes aligned with the existing structure:
 
 - One public function per `Functions/{Category}/Verb-Noun.ps1` file.
-- Private helpers may live under category-specific `Private` folders.
+- Group private helpers under `Functions/{Category}/Private/{Noun}/` and their dedicated tests under `Tests/Unit/{Category}/Private/{Noun}/`.
 - Include focused Pester coverage for new behavior.
 - Keep functions cross-platform unless they are clearly platform-specific.
 - Open a pull request with a short description and verification steps.

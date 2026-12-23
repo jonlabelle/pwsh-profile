@@ -153,7 +153,8 @@
 
         if (-not (Test-Path -LiteralPath 'Function:\GetPlatformPackagePickerControlLines'))
         {
-            $pickerControlsPath = Join-Path -Path $PSScriptRoot -ChildPath 'Private/GetPlatformPackagePickerControlLines.ps1'
+            $pickerDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'PlatformPackage'
+            $pickerControlsPath = Join-Path -Path $pickerDirectory -ChildPath 'GetPlatformPackagePickerControlLines.ps1'
             . $pickerControlsPath
         }
 

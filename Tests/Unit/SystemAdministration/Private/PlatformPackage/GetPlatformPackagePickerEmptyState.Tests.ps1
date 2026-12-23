@@ -3,7 +3,16 @@
 BeforeAll {
     $Global:ProgressPreference = 'SilentlyContinue'
 
-    . "$PSScriptRoot/../../../../Functions/SystemAdministration/Private/GetPlatformPackagePickerEmptyState.ps1"
+    $helperPath = $PSScriptRoot
+    $helperPathSegments = @(
+        '..', '..', '..', '..', '..'
+        'Functions', 'SystemAdministration', 'Private', 'PlatformPackage', 'GetPlatformPackagePickerEmptyState.ps1'
+    )
+    foreach ($segment in $helperPathSegments)
+    {
+        $helperPath = Join-Path -Path $helperPath -ChildPath $segment
+    }
+    . $helperPath
 }
 
 Describe 'GetPlatformPackagePickerEmptyState' {

@@ -48,7 +48,8 @@ function Get-PlatformPackageSourceCompletion
             {
                 if (-not (Test-Path -LiteralPath 'Function:\Get-PlatformPackage'))
                 {
-                    . (Join-Path -Path $PSScriptRoot -ChildPath '../Get-PlatformPackage.ps1')
+                    $categoryDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath '..') -ChildPath '..'
+                    . (Join-Path -Path $categoryDirectory -ChildPath 'Get-PlatformPackage.ps1')
                 }
 
                 $sources = @(Get-PlatformPackage @query | ForEach-Object { "$($_.Source)".Trim() })

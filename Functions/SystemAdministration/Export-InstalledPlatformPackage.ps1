@@ -1,6 +1,8 @@
 if (-not (Test-Path -LiteralPath 'Function:\Get-PlatformPackageSourceCompletion'))
 {
-    . (Join-Path -Path $PSScriptRoot -ChildPath 'Private/GetPlatformPackageSourceCompletion.ps1')
+    . (Join-Path -Path (
+            Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'PlatformPackage'
+        ) -ChildPath 'GetPlatformPackageSourceCompletion.ps1')
 }
 
 function Export-InstalledPlatformPackage

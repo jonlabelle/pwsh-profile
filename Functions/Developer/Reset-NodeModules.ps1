@@ -77,7 +77,8 @@ function Reset-NodeModules
 
     if (-not (Get-Variable -Name 'PwshProfileNodeProjectDiscovery' -Scope Script -ErrorAction SilentlyContinue))
     {
-        . (Join-Path -Path $PSScriptRoot -ChildPath 'Private/NodeProjectDiscovery.ps1')
+        $helperDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'Node'
+        . (Join-Path -Path $helperDirectory -ChildPath 'NodeProjectDiscovery.ps1')
     }
 
     $rootPath = $project.FullName
