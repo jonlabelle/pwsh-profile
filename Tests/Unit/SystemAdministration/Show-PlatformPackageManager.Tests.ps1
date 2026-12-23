@@ -722,25 +722,15 @@ Describe 'Show-PlatformPackageManager' {
         }
 
         It 'shows a notification in the menu when no packages are available for upgrade' {
-            Mock -CommandName Upgrade-PlatformPackage -MockWith {
-                [PSCustomObject]@{
-                    PackageManager = 'brew'
-                    PackageManagerDisplayName = 'Homebrew'
-                    TotalAvailable = 0
-                    Selected = 0
-                    NotSelected = 0
-                    Upgraded = 0
-                    Failed = 0
-                    Skipped = 0
-                    Results = @()
-                }
+            $runner = & $script:NewPackageCommandRunner @{
+                'brew outdated --json=v2 --greedy' = Get-TestCommandResponse -Output @('{"formulae":[],"casks":[]}')
             }
             $promptReader = & $script:NewPromptReader @('1', 'q')
 
-            $result = @(Show-PlatformPackageManager -PackageManager brew -SkipRefresh -PromptReader $promptReader)
+            $result = @(Show-PlatformPackageManager -PackageManager brew -SkipRefresh -CommandRunner $runner -PromptReader $promptReader)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Upgrade-PlatformPackage -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'No package upgrades are available.' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*No packages are currently available for upgrade*' } -Times 1
         }
 

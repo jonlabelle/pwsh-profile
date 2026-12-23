@@ -886,6 +886,31 @@ Describe 'Show-InstalledPlatformPackage' {
             (Get-CapturedPickerText) | Should-MatchString 'Upgrade of git completed\. Upgraded: 1; Failed: 0; Skipped: 0\.'
         }
 
+        It 'explains when the highlighted winget package has no available upgrade' {
+            $runner = & $script:NewPackageCommandRunner @{
+                'winget list --accept-source-agreements --output json' = Get-TestCommandResponse -Output @(
+                    '{"Sources":[{"SourceDetails":{"Name":"winget"},"Packages":['
+                    '{"PackageName":"Git","PackageIdentifier":"Git.Git","Version":"2.44.0"},'
+                    '{"PackageName":"PowerShell","PackageIdentifier":"Microsoft.PowerShell","Version":"7.4.2"}]}]}'
+                )
+                'winget upgrade --accept-source-agreements --output json' = Get-TestCommandResponse -Output @(
+                    '{"Sources":[{"SourceDetails":{"Name":"winget"},"Packages":['
+                    '{"PackageName":"PowerShell","PackageIdentifier":"Microsoft.PowerShell","Version":"7.4.2","Available":"7.4.3"}]}]}'
+                )
+            }
+            $keyReader = & $script:NewKeyReader -Values @(
+                [ConsoleKeyInfo]::new('u', [ConsoleKey]::U, $false, $false, $false)
+                [ConsoleKeyInfo]::new('y', [ConsoleKey]::Y, $false, $false, $false)
+                [ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
+            )
+
+            $null = Show-InstalledPlatformPackage -PackageManager winget -CommandRunner $runner -KeyReader $keyReader
+
+            (Get-CapturedPickerText) | Should-MatchString 'No upgrade is available for Git\.'
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'No package upgrades matched the requested filters.' } -Times 1
+            @($script:Invocations | Where-Object { $_.StreamOutput }).Count | Should-Be 0
+        }
+
         It 'shows winget remediation text after a browser-launched upgrade failure' {
             $wingetListJson = @{
                 Sources = @(

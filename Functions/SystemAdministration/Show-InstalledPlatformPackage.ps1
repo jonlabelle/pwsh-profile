@@ -822,6 +822,11 @@ function Show-InstalledPlatformPackage
 
                 if ($completedCount -eq 0 -and $failedCount -eq 0 -and $skippedCount -eq 0)
                 {
+                    if ($Action -eq 'Upgrade' -and (Get-FirstPropertyValue -InputObject $ActionResult -PropertyName 'TotalAvailable') -eq 0)
+                    {
+                        return "No upgrade is available for $packageLabel."
+                    }
+
                     return "$verb of $packageLabel was not performed; no package action was reported."
                 }
 

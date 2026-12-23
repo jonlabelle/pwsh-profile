@@ -3257,7 +3257,8 @@ function Upgrade-PlatformPackage
 
         if ($packageUpdates.Count -eq 0)
         {
-            Write-PackageThemeText 'No package upgrades are available.' -ForegroundColor White
+            $emptyMessage = if ($IncludePackage -or $ExcludePackage) { 'No package upgrades matched the requested filters.' } else { 'No package upgrades are available.' }
+            Write-PackageThemeText $emptyMessage -ForegroundColor White
             return [PSCustomObject]@{
                 PackageManager = $manager.Name
                 PackageManagerDisplayName = $manager.DisplayName
