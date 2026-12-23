@@ -150,12 +150,15 @@
         $packageThemeCursor = [String][Char]0x203A
         $packageThemeArrow = [String][Char]0x2192
         $packageThemeKeyboard = [String][Char]0x2328
+        $menuFrameBuffer = $null
 
-        if (-not (Test-Path -LiteralPath 'Function:\GetPlatformPackagePickerControlLines'))
+        foreach ($pickerHelper in 'GetPlatformPackagePickerControlLines', 'WritePlatformPackageConsoleFrame')
         {
-            $pickerDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'PlatformPackage'
-            $pickerControlsPath = Join-Path -Path $pickerDirectory -ChildPath 'GetPlatformPackagePickerControlLines.ps1'
-            . $pickerControlsPath
+            if (-not (Test-Path -LiteralPath "Function:\$pickerHelper"))
+            {
+                $pickerDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'PlatformPackage'
+                . (Join-Path -Path $pickerDirectory -ChildPath "$pickerHelper.ps1")
+            }
         }
 
         function Write-PackageThemeText
@@ -182,6 +185,17 @@
                 { $_ -in 'Yellow', 'DarkYellow' } { $packageThemeWarning; break }
                 { $_ -in 'Red', 'DarkRed' } { $packageThemeCritical; break }
                 default { '' }
+            }
+
+            if ($null -ne $menuFrameBuffer)
+            {
+                $styledText = if ($color) { "$color$text$packageThemeReset" } else { $text }
+                [void]$menuFrameBuffer.Append($styledText)
+                if (-not $NoNewline)
+                {
+                    [void]$menuFrameBuffer.Append("`r`n")
+                }
+                return
             }
 
             if (-not $color)
@@ -1952,10 +1966,21 @@
                     [String]$Notification = '',
 
                     [Parameter()]
-                    [String]$NotificationColor = 'DarkYellow'
+                    [String]$NotificationColor = 'DarkYellow',
+
+                    [Parameter()]
+                    [Hashtable]$RenderState
                 )
 
-                Clear-Host
+                if ($null -ne $RenderState -and $RenderState.UseInPlaceRedraw)
+                {
+                    $menuFrameBuffer = [System.Text.StringBuilder]::new()
+                }
+                else
+                {
+                    Clear-Host
+                }
+
                 Write-PlatformPackageManagerHeader -Title 'Platform Package Manager' -Subtitle 'Cross-platform package management tools'
                 Write-PlatformPackageManagerPanelBorder -Position Top -Title 'PACKAGE MANAGEMENT'
                 Write-PlatformPackageManagerPanelLine
@@ -1998,6 +2023,32 @@
                             Screen = [ordered]@{ '?' = 'Help'; Esc = 'Quit' }
                         })
                 }
+
+                if ($null -ne $menuFrameBuffer)
+                {
+                    # Keep the final blank row without advancing the cursor beyond it.
+                    $frameText = $menuFrameBuffer.ToString(0, $menuFrameBuffer.Length - 2)
+                    try
+                    {
+                        $width = [Console]::BufferWidth
+                        $height = [Console]::WindowHeight
+                        if ($RenderState.Width -ne $width -or $RenderState.Height -ne $height)
+                        {
+                            Clear-Host
+                            $RenderState.Width = $width
+                            $RenderState.Height = $height
+                        }
+
+                        WritePlatformPackageConsoleFrame -Text $frameText
+                    }
+                    catch
+                    {
+                        $RenderState.UseInPlaceRedraw = $false
+                        Write-Verbose "Unable to redraw the package management menu in place: $($_.Exception.Message)"
+                        Clear-Host
+                        Write-Host $frameText -NoNewline
+                    }
+                }
             }
 
             function Read-PlatformPackageManagerMenuChoice
@@ -2028,9 +2079,14 @@
                 }
 
                 $selectedIndex = 0
+                $menuRenderState = @{
+                    UseInPlaceRedraw = -not $KeyReader -and -not [Console]::IsOutputRedirected
+                    Width = -1
+                    Height = -1
+                }
                 while ($true)
                 {
-                    Write-PlatformPackageManagerMenu -Options $options -SelectedIndex $selectedIndex -Notification $Notification -NotificationColor $NotificationColor
+                    Write-PlatformPackageManagerMenu -Options $options -SelectedIndex $selectedIndex -Notification $Notification -NotificationColor $NotificationColor -RenderState $menuRenderState
                     $key = Read-PlatformPackageManagerKey
                     if (Test-PlatformPackageManagerCancelKey -KeyInfo $key)
                     {
@@ -2040,6 +2096,7 @@
                     if (Test-PlatformPackageManagerHelpKey -KeyInfo $key)
                     {
                         Show-PlatformPackageManagerHelp -Topic Menu
+                        $menuRenderState.Width = -1
                         continue
                     }
 

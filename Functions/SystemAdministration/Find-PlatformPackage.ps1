@@ -2303,9 +2303,8 @@ function Find-PlatformPackage
                             $blankLine
                         }
 
-                        [Console]::SetCursorPosition(0, 0)
-                        [Console]::Write(($clearLines -join "`r`n"))
-                        [Console]::SetCursorPosition(0, 0)
+                        WritePlatformPackageConsoleFrame -Text ($clearLines -join "`r`n")
+                        [Console]::SetCursorPosition(0, [Console]::WindowTop)
                     }
 
                     $pickerRenderState.RenderedLineCount = 0

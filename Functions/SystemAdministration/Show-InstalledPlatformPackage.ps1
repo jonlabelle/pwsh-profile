@@ -947,65 +947,15 @@ function Show-InstalledPlatformPackage
                     [String]$CurrentFilter = ''
                 )
 
-                $restoreInPlaceRedraw = $pickerRenderState.UseInPlaceRedraw
-                $pickerRenderState.UseInPlaceRedraw = $false
-                $pickerRenderState.RenderedLineCount = 0
-
-                $workingFilter = "$CurrentFilter"
-                try
-                {
-                    while ($true)
-                    {
-                        WritePlatformPackagePickerFilter -Title 'Filter installed packages' -Value $workingFilter -FrameWidth $pickerFrameWidth -ConsoleWidth (Get-PickerConsoleBufferWidth) -RenderState $pickerRenderState
-
-                        $filterKey = & $KeyReader
-                        $isFilterControlC = $filterKey.Key -eq [ConsoleKey]::C -and (($filterKey.Modifiers -band [ConsoleModifiers]::Control) -eq [ConsoleModifiers]::Control)
-                        $isFilterControlC = $isFilterControlC -or ([Int32][Char]$filterKey.KeyChar -eq 3)
-                        if ($filterKey.Key -eq [ConsoleKey]::Escape -or $isFilterControlC)
-                        {
-                            return [PSCustomObject]@{
-                                Applied = $false
-                                Value = $CurrentFilter
-                            }
-                        }
-
-                        if ($filterKey.Key -eq [ConsoleKey]::Enter)
-                        {
-                            return [PSCustomObject]@{
-                                Applied = $true
-                                Value = $workingFilter.Trim()
-                            }
-                        }
-
-                        if ($filterKey.Key -eq [ConsoleKey]::Backspace)
-                        {
-                            if ($workingFilter.Length -gt 0)
-                            {
-                                $workingFilter = $workingFilter.Substring(0, $workingFilter.Length - 1)
-                            }
-
-                            continue
-                        }
-
-                        $isCtrlU = $filterKey.Key -eq [ConsoleKey]::U -and (($filterKey.Modifiers -band [ConsoleModifiers]::Control) -eq [ConsoleModifiers]::Control)
-                        if ($isCtrlU)
-                        {
-                            $workingFilter = ''
-                            continue
-                        }
-
-                        if (-not [Char]::IsControl($filterKey.KeyChar))
-                        {
-                            $workingFilter += $filterKey.KeyChar
-                        }
-                    }
+                $filterParameters = @{
+                    Title = 'Filter installed packages'
+                    CurrentFilter = $CurrentFilter
+                    FrameWidth = $pickerFrameWidth
+                    ConsoleWidth = Get-PickerConsoleBufferWidth
+                    RenderState = $pickerRenderState
+                    ReadKey = { Read-PackagePickerNavigationKey }
                 }
-                finally
-                {
-                    Clear-Host
-                    $pickerRenderState.UseInPlaceRedraw = $restoreInPlaceRedraw
-                    $pickerRenderState.RenderedLineCount = 0
-                }
+                ReadPlatformPackagePickerFilter @filterParameters
             }
 
             $nameFilterText = ''
@@ -1617,9 +1567,8 @@ function Show-InstalledPlatformPackage
                             $blankLine
                         }
 
-                        [Console]::SetCursorPosition(0, 0)
-                        [Console]::Write(($clearLines -join "`r`n"))
-                        [Console]::SetCursorPosition(0, 0)
+                        WritePlatformPackageConsoleFrame -Text ($clearLines -join "`r`n")
+                        [Console]::SetCursorPosition(0, [Console]::WindowTop)
                     }
 
                     $pickerRenderState.RenderedLineCount = 0
@@ -2473,7 +2422,6 @@ function Show-InstalledPlatformPackage
                 }
 
                 $showDependencyPanel = $false
-                $dependencyPanelRestoreInPlaceRedraw = $null
                 $dependencyPanelPackageKey = ''
                 $dependencyPanelSections = @()
                 $pendingDependencyPanelPackage = $null
@@ -2540,9 +2488,6 @@ function Show-InstalledPlatformPackage
                     if ($showDependencyPanel -and $null -eq $currentPackage)
                     {
                         $showDependencyPanel = $false
-                        $pickerRenderState.UseInPlaceRedraw = [Bool]$dependencyPanelRestoreInPlaceRedraw
-                        $pickerRenderState.RenderedLineCount = 0
-                        $dependencyPanelRestoreInPlaceRedraw = $null
                         $pendingDependencyPanelPackage = $null
                     }
 
@@ -2718,7 +2663,6 @@ function Show-InstalledPlatformPackage
                                     $cursor = 0
                                     $topIndex = 0
                                     $showDependencyPanel = $false
-                                    $dependencyPanelRestoreInPlaceRedraw = $null
                                     $pendingDependencyPanelPackage = $null
                                     $actionStatus = ''
                                 }
@@ -2912,76 +2856,18 @@ function Show-InstalledPlatformPackage
                         'D'
                         {
                             $showDependencyPanel = -not $showDependencyPanel
+                            $pendingDependencyPanelPackage = $null
                             if ($showDependencyPanel)
                             {
-                                $dependencyPanelRestoreInPlaceRedraw = $pickerRenderState.UseInPlaceRedraw
-                                $pickerRenderState.UseInPlaceRedraw = $false
-                                $pickerRenderState.RenderedLineCount = 0
                                 $dependencyPanelPackageKey = ''
+                            }
+                        }
+                        { $_ -in 'B', 'Backspace', 'Delete', 'LeftArrow' }
+                        {
+                            if ($showDependencyPanel)
+                            {
+                                $showDependencyPanel = $false
                                 $pendingDependencyPanelPackage = $null
-                            }
-                            elseif ($null -ne $dependencyPanelRestoreInPlaceRedraw)
-                            {
-                                $pickerRenderState.UseInPlaceRedraw = $dependencyPanelRestoreInPlaceRedraw
-                                $dependencyPanelRestoreInPlaceRedraw = $null
-                                $pickerRenderState.RenderedLineCount = 0
-                                $pendingDependencyPanelPackage = $null
-                            }
-                        }
-                        'B'
-                        {
-                            if ($showDependencyPanel)
-                            {
-                                $showDependencyPanel = $false
-                                if ($null -ne $dependencyPanelRestoreInPlaceRedraw)
-                                {
-                                    $pickerRenderState.UseInPlaceRedraw = $dependencyPanelRestoreInPlaceRedraw
-                                    $dependencyPanelRestoreInPlaceRedraw = $null
-                                    $pickerRenderState.RenderedLineCount = 0
-                                    $pendingDependencyPanelPackage = $null
-                                }
-                            }
-                        }
-                        'Backspace'
-                        {
-                            if ($showDependencyPanel)
-                            {
-                                $showDependencyPanel = $false
-                                if ($null -ne $dependencyPanelRestoreInPlaceRedraw)
-                                {
-                                    $pickerRenderState.UseInPlaceRedraw = $dependencyPanelRestoreInPlaceRedraw
-                                    $dependencyPanelRestoreInPlaceRedraw = $null
-                                    $pickerRenderState.RenderedLineCount = 0
-                                    $pendingDependencyPanelPackage = $null
-                                }
-                            }
-                        }
-                        'Delete'
-                        {
-                            if ($showDependencyPanel)
-                            {
-                                $showDependencyPanel = $false
-                                if ($null -ne $dependencyPanelRestoreInPlaceRedraw)
-                                {
-                                    $pickerRenderState.UseInPlaceRedraw = $dependencyPanelRestoreInPlaceRedraw
-                                    $dependencyPanelRestoreInPlaceRedraw = $null
-                                    $pickerRenderState.RenderedLineCount = 0
-                                    $pendingDependencyPanelPackage = $null
-                                }
-                            }
-                        }
-                        'LeftArrow'
-                        {
-                            if ($showDependencyPanel)
-                            {
-                                $showDependencyPanel = $false
-                                if ($null -ne $dependencyPanelRestoreInPlaceRedraw)
-                                {
-                                    $pickerRenderState.UseInPlaceRedraw = $dependencyPanelRestoreInPlaceRedraw
-                                    $dependencyPanelRestoreInPlaceRedraw = $null
-                                    $pickerRenderState.RenderedLineCount = 0
-                                    $pendingDependencyPanelPackage = $null
-                                }
                             }
                         }
                         'V'
@@ -3141,12 +3027,6 @@ function Show-InstalledPlatformPackage
                                 $selectedKeys.Clear()
                                 $cursor = 0
                                 $topIndex = 0
-                                if ($null -ne $dependencyPanelRestoreInPlaceRedraw)
-                                {
-                                    $pickerRenderState.UseInPlaceRedraw = $dependencyPanelRestoreInPlaceRedraw
-                                    $dependencyPanelRestoreInPlaceRedraw = $null
-                                    $pickerRenderState.RenderedLineCount = 0
-                                }
                                 $showDependencyPanel = $false
                                 $pendingDependencyPanelPackage = $null
                                 $actionStatus = ''

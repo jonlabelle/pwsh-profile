@@ -205,6 +205,41 @@ Describe 'WritePlatformPackagePickerFrame' {
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Apply filter' } -Times 1 -Exactly
     }
 
+    It 'overwrites the visible rows when a long relationship frame is replaced' {
+        $script:ConsoleFrames = [System.Collections.Generic.List[String]]::new()
+        Mock -CommandName WritePlatformPackageConsoleFrame -MockWith { $script:ConsoleFrames.Add($Text) }
+        $state = @{ UseInPlaceRedraw = $true; ConsoleWindowHeight = 12; RenderedLineCount = 0 }
+        $relationshipLines = @(1..15 | ForEach-Object { "Dependency $_" })
+
+        WritePlatformPackagePickerFrame -HeaderLines 'RELATIONSHIPS' -BodyLines $relationshipLines -FrameWidth 60 -RenderState $state
+        $state.RenderedLineCount | Should-Be 12
+        WritePlatformPackagePickerFrame -HeaderLines 'INSTALLED PACKAGES' -BodyLines 'git' -FrameWidth 60 -RenderState $state
+
+        $script:ConsoleFrames[0] | Should-MatchString 'Dependency 15'
+        $replacementLines = $script:ConsoleFrames[1] -split "`r`n"
+        $replacementLines.Count | Should-Be 12
+        $replacementLines[11] | Should-Be (' ' * 60)
+        Should-Invoke -CommandName Clear-Host -Times 0 -Exactly
+    }
+
+    It 'renders name filter edits in place using the picker render state' {
+        $script:ConsoleFrames = [System.Collections.Generic.List[String]]::new()
+        Mock -CommandName WritePlatformPackageConsoleFrame -MockWith { $script:ConsoleFrames.Add($Text) }
+        $state = @{ UseInPlaceRedraw = $true; ConsoleBufferWidth = 61; ConsoleWindowHeight = 24; RenderedLineCount = 20 }
+        $keys = [System.Collections.Generic.Queue[ConsoleKeyInfo]]::new()
+        $keys.Enqueue([ConsoleKeyInfo]::new([Char]8, [ConsoleKey]::Backspace, $false, $false, $false))
+        $keys.Enqueue([ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false))
+
+        $filter = ReadPlatformPackagePickerFilter -Title 'Filter installed packages' -CurrentFilter 'git' -FrameWidth 60 -RenderState $state -ReadKey { $keys.Dequeue() }
+
+        $filter.Applied | Should-Be $true
+        $filter.Value | Should-Be 'gi'
+        $script:ConsoleFrames[0] | Should-MatchString 'Current filter: git '
+        $script:ConsoleFrames[1] | Should-MatchString 'Current filter: gi\s'
+        $state.RenderedLineCount | Should-Be 20
+        Should-Invoke -CommandName Clear-Host -Times 0 -Exactly
+    }
+
     It 'centers the empty state at the resized console width' {
         $frame = @{
             HeaderLines = @('INSTALLED PACKAGES')

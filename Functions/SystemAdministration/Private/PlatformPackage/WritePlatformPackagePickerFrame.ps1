@@ -1,4 +1,4 @@
-foreach ($pickerHelper in 'ConvertToPlatformPackagePickerLayout', 'GetPlatformPackagePickerControlLines', 'GetPlatformPackagePickerDetailLines', 'GetPlatformPackagePickerEmptyState', 'GetPlatformPackagePickerSelectedPackages', 'GetPlatformPackagePickerTableLayout', 'TestPlatformPackagePickerAllSelected')
+foreach ($pickerHelper in 'ConvertToPlatformPackagePickerLayout', 'GetPlatformPackagePickerControlLines', 'GetPlatformPackagePickerDetailLines', 'GetPlatformPackagePickerEmptyState', 'GetPlatformPackagePickerSelectedPackages', 'GetPlatformPackagePickerTableLayout', 'TestPlatformPackagePickerAllSelected', 'WritePlatformPackageConsoleFrame')
 {
     if (-not (Test-Path -LiteralPath "Function:\$pickerHelper"))
     {
@@ -130,18 +130,11 @@ function WritePlatformPackagePickerFrame
     {
         try
         {
-            [Console]::SetCursorPosition(0, 0)
-            for ($lineIndex = 0; $lineIndex -lt $outputLines.Count; $lineIndex++)
+            $styledLines = foreach ($line in $outputLines)
             {
-                if ($lineIndex -gt 0)
-                {
-                    [Console]::Write("`r`n")
-                }
-
-                $line = $outputLines[$lineIndex]
                 if ($line.Kind -eq 'Border')
                 {
-                    [Console]::Write("$accent$($line.Text)$reset")
+                    "$accent$($line.Text)$reset"
                     continue
                 }
 
@@ -158,9 +151,16 @@ function WritePlatformPackagePickerFrame
                 {
                     $lineText = "$accent$vertical $reset$lineText$accent $vertical$reset"
                 }
-                [Console]::Write($lineText)
+                $lineText
             }
+            WritePlatformPackageConsoleFrame -Text ($styledLines -join "`r`n")
+
             $RenderState.RenderedLineCount = $outputLines.Count
+            if ($RenderState.ConsoleWindowHeight -gt 0)
+            {
+                # Taller frames can scroll. Only the visible rows need to be overwritten on the next draw.
+                $RenderState.RenderedLineCount = [Math]::Min($RenderState.RenderedLineCount, $RenderState.ConsoleWindowHeight)
+            }
             return
         }
         catch
@@ -249,4 +249,64 @@ function WritePlatformPackagePickerFilter
         RenderState = $RenderState
     }
     WritePlatformPackagePickerFrame @filterFrame
+}
+
+function ReadPlatformPackagePickerFilter
+{
+    <#
+    .SYNOPSIS
+        Edits a package picker name filter using the current picker frame.
+    #>
+    param(
+        [String]$Title,
+        [String]$CurrentFilter,
+        [Int32]$FrameWidth,
+        [Int32]$ConsoleWidth,
+        [Hashtable]$RenderState,
+        [ScriptBlock]$ReadKey
+    )
+
+    $workingFilter = $CurrentFilter
+    while ($true)
+    {
+        if ($RenderState.ConsoleBufferWidth -gt 0)
+        {
+            $ConsoleWidth = $RenderState.ConsoleBufferWidth
+        }
+        WritePlatformPackagePickerFilter -Title $Title -Value $workingFilter -FrameWidth $FrameWidth -ConsoleWidth $ConsoleWidth -RenderState $RenderState
+
+        $key = & $ReadKey
+        if ($null -eq $key)
+        {
+            continue
+        }
+
+        $isControlC = $key.KeyChar -eq [Char]3 -or
+        ($key.Key -eq [ConsoleKey]::C -and ($key.Modifiers -band [ConsoleModifiers]::Control))
+        if ($key.Key -eq [ConsoleKey]::Escape -or $isControlC)
+        {
+            return [PSCustomObject]@{ Applied = $false; Value = $CurrentFilter }
+        }
+
+        if ($key.Key -eq [ConsoleKey]::Enter)
+        {
+            return [PSCustomObject]@{ Applied = $true; Value = $workingFilter.Trim() }
+        }
+
+        if ($key.Key -eq [ConsoleKey]::Backspace)
+        {
+            if ($workingFilter.Length -gt 0)
+            {
+                $workingFilter = $workingFilter.Substring(0, $workingFilter.Length - 1)
+            }
+        }
+        elseif ($key.Key -eq [ConsoleKey]::U -and ($key.Modifiers -band [ConsoleModifiers]::Control))
+        {
+            $workingFilter = ''
+        }
+        elseif (-not [Char]::IsControl($key.KeyChar))
+        {
+            $workingFilter += $key.KeyChar
+        }
+    }
 }
