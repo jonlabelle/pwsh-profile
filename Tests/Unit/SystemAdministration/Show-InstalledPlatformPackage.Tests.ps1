@@ -703,6 +703,32 @@ Describe 'Show-InstalledPlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Package list' } -Times 1
         }
 
+        It 'shows only direct dependencies for winget from the picker with D' {
+            $runner = & $script:NewPackageCommandRunner @{
+                'winget list --accept-source-agreements --output json' = Get-TestCommandResponse -ExitCode 1 -Output @('Unrecognized argument: --output')
+                'winget list --accept-source-agreements' = Get-TestCommandResponse -Output @(
+                    'Name               Id                          Version Source'
+                    '--------------------------------------------------------------'
+                    'Git                Git.Git                     2.44.0  winget'
+                )
+                'winget show --id Git.Git --exact --accept-source-agreements' = Get-TestCommandResponse -Output @(
+                    'Dependencies:'
+                    '  Package Dependencies:'
+                    '    Microsoft.VCRedist.2015+.x64'
+                )
+            }
+            $keyReader = & $script:NewKeyReader -Values @(
+                [ConsoleKeyInfo]::new('d', [ConsoleKey]::D, $false, $false, $false)
+                [ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
+            )
+
+            $null = Show-InstalledPlatformPackage -PackageManager winget -CommandRunner $runner -KeyReader $keyReader
+
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Dependencies [DependsOn]' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*Microsoft.VCRedist.2015+.x64*' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'RequiredBy|Dependency lookup failed' } -Times 0 -Exactly
+        }
+
         It 'returns from dependency view to the package list on <Name> when manager navigation is enabled' -TestCases @(
             @{ Name = 'Backspace'; Key = [ConsoleKey]::Backspace; CharCode = 8 }
             @{ Name = 'Delete'; Key = [ConsoleKey]::Delete; CharCode = 0 }

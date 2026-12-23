@@ -836,6 +836,10 @@ function Show-InstalledPlatformPackage
             $isDependencySelection = $PickerMode -eq 'Dependency'
             $allPackages = $InstalledPackages
             $packageManagerDisplayName = $allPackages[0].PackageManagerDisplayName
+            $dependencyDirections = @(
+                'DependsOn'
+                if ($allPackages[0].PackageManager -ne 'winget') { 'RequiredBy' }
+            )
             $supportsRequestedPackages = $allPackages[0].PackageManager -ne 'winget'
             $isExplicitOnly = $ExplicitOnly.IsPresent
             $uniqueSources = @($allPackages | ForEach-Object { $_.Source } | Where-Object { -not [String]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique)
@@ -2379,7 +2383,7 @@ function Show-InstalledPlatformPackage
                 )
 
                 $sections = @()
-                foreach ($direction in @('DependsOn', 'RequiredBy'))
+                foreach ($direction in $dependencyDirections)
                 {
                     $parameters = @{
                         Package = @($Package)
@@ -2565,7 +2569,7 @@ function Show-InstalledPlatformPackage
                         $relationshipLines = @(
                             ''
                             (Format-PickerFrameLine -Text "$([char]0x25C9) RELATIONSHIPS" -ForegroundColor Cyan)
-                            (Format-PickerFrameLine -Text 'Dependencies [DependsOn + RequiredBy]' -ForegroundColor White)
+                            (Format-PickerFrameLine -Text "Dependencies [$($dependencyDirections -join ' + ')]" -ForegroundColor White)
                         )
 
                         foreach ($dependencySection in $dependencyPanelSections)
@@ -2582,7 +2586,10 @@ function Show-InstalledPlatformPackage
                             }
 
                             $relationshipLines += ''
-                            $relationshipLines += Format-PickerFrameLine -Text ("Dependencies [$($dependencySection.Direction)]") -ForegroundColor White
+                            if ($dependencyDirections.Count -gt 1)
+                            {
+                                $relationshipLines += Format-PickerFrameLine -Text "Dependencies [$($dependencySection.Direction)]" -ForegroundColor White
+                            }
 
                             if (-not [String]::IsNullOrWhiteSpace($dependencySection.Error))
                             {

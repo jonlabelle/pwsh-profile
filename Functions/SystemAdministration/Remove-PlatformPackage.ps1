@@ -1921,6 +1921,10 @@ function Remove-PlatformPackage
             }
 
             $allPackages = $InstalledPackages
+            $dependencyDirections = @(
+                'DependsOn'
+                if ($PackageManagerName -ne 'winget') { 'RequiredBy' }
+            )
             $uniqueSources = @($allPackages | ForEach-Object { $_.Source } | Where-Object { -not [String]::IsNullOrWhiteSpace($_) } | Sort-Object -Unique)
             $hasEmptySource = @($allPackages | Where-Object { [String]::IsNullOrWhiteSpace($_.Source) }).Count -gt 0
             $availableSources = @('All') + $uniqueSources
@@ -2876,7 +2880,7 @@ function Remove-PlatformPackage
                 )
 
                 $sections = @()
-                foreach ($direction in @('DependsOn', 'RequiredBy'))
+                foreach ($direction in $dependencyDirections)
                 {
                     $dependencyParameters = @{
                         Package = @($Package)
@@ -3053,7 +3057,7 @@ function Remove-PlatformPackage
                         $relationshipLines = @(
                             ''
                             (Format-PickerFrameLine -Text "$([char]0x25C9) RELATIONSHIPS" -ForegroundColor Cyan)
-                            (Format-PickerFrameLine -Text 'Dependencies [DependsOn + RequiredBy]' -ForegroundColor White)
+                            (Format-PickerFrameLine -Text "Dependencies [$($dependencyDirections -join ' + ')]" -ForegroundColor White)
                         )
 
                         foreach ($dependencySection in $dependencyPanelSections)
@@ -3070,7 +3074,10 @@ function Remove-PlatformPackage
                             }
 
                             $relationshipLines += ''
-                            $relationshipLines += Format-PickerFrameLine -Text ("Dependencies [$($dependencySection.Direction)]") -ForegroundColor White
+                            if ($dependencyDirections.Count -gt 1)
+                            {
+                                $relationshipLines += Format-PickerFrameLine -Text "Dependencies [$($dependencySection.Direction)]" -ForegroundColor White
+                            }
 
                             if (-not [String]::IsNullOrWhiteSpace($dependencySection.Error))
                             {
