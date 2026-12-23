@@ -310,7 +310,7 @@ Describe 'Remove-DotNetBuildArtifact Integration Tests' -Tag 'Integration' {
         It 'Should exclude .git directories by default' {
             # Create project in .git directory (should be excluded by default)
             $GitPath = Join-Path -Path $script:WorkspacePath -ChildPath '.git'
-            $GitProject = Join-Path -Path $GitPath -ChildPath 'hooks/project'
+            $GitProject = Join-Path -Path (Join-Path -Path $GitPath -ChildPath 'hooks') -ChildPath 'project'
             New-Item -ItemType Directory -Path $GitProject -Force | Out-Null
             '<Project></Project>' | Set-Content (Join-Path -Path $GitProject -ChildPath 'Test.csproj')
             $BinPath = Join-Path -Path $GitProject -ChildPath 'bin'

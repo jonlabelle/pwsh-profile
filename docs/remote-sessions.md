@@ -39,13 +39,14 @@ Invoke-Command -Session $session -ScriptBlock {
     $documents = [Environment]::GetFolderPath('MyDocuments')
     if (-not [string]::IsNullOrWhiteSpace($documents))
     {
-        $profileCandidates += (Join-Path -Path $documents -ChildPath 'WindowsPowerShell/Microsoft.PowerShell_profile.ps1')
-        $profileCandidates += (Join-Path -Path $documents -ChildPath 'PowerShell/Microsoft.PowerShell_profile.ps1')
+        $profileCandidates += (Join-Path -Path (Join-Path -Path $documents -ChildPath 'WindowsPowerShell') -ChildPath 'Microsoft.PowerShell_profile.ps1')
+        $profileCandidates += (Join-Path -Path (Join-Path -Path $documents -ChildPath 'PowerShell') -ChildPath 'Microsoft.PowerShell_profile.ps1')
     }
 
     if (-not [string]::IsNullOrWhiteSpace($HOME))
     {
-        $profileCandidates += (Join-Path -Path $HOME -ChildPath '.config/powershell/Microsoft.PowerShell_profile.ps1')
+        $profileDirectory = Join-Path -Path (Join-Path -Path $HOME -ChildPath '.config') -ChildPath 'powershell'
+        $profileCandidates += (Join-Path -Path $profileDirectory -ChildPath 'Microsoft.PowerShell_profile.ps1')
     }
 
     $profilePath = $profileCandidates |

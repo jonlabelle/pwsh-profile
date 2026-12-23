@@ -14,7 +14,8 @@ $editor = Get-Content -LiteralPath (Join-Path -Path $PSScriptRoot -ChildPath 'se
 $preset = $editor.'powershell.codeFormatting.preset'
 
 if ($preset -eq 'Custom') { $preset = '' }
-$settings = Import-PowerShellDataFile -Path (Join-Path -Path $module.ModuleBase -ChildPath "Settings/CodeFormatting$preset.psd1")
+$settingsDirectory = Join-Path -Path $module.ModuleBase -ChildPath 'Settings'
+$settings = Import-PowerShellDataFile -Path (Join-Path -Path $settingsDirectory -ChildPath "CodeFormatting$preset.psd1")
 
 # Invoke-Formatter does not read the PowerShell extension's workspace settings,
 # but we can grab them ourselves and apply them to the rules.

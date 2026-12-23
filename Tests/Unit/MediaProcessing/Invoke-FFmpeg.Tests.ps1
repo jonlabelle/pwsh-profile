@@ -229,7 +229,14 @@ Describe 'Invoke-FFmpeg' -Tag 'Unit' {
             # Ensure Get-MediaInfo is available for mocking by loading the real function if needed
             if (-not (Get-Command -Name 'Get-MediaInfo' -ErrorAction SilentlyContinue))
             {
-                $getMediaInfoPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../Functions/MediaProcessing/Get-MediaInfo.ps1'
+                $repoRoot = $PSScriptRoot
+                foreach ($segment in '..', '..', '..')
+                {
+                    $repoRoot = Join-Path -Path $repoRoot -ChildPath $segment
+                }
+
+                $categoryDirectory = Join-Path -Path (Join-Path -Path $repoRoot -ChildPath 'Functions') -ChildPath 'MediaProcessing'
+                $getMediaInfoPath = Join-Path -Path $categoryDirectory -ChildPath 'Get-MediaInfo.ps1'
                 . $getMediaInfoPath
             }
 

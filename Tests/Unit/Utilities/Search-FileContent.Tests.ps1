@@ -387,13 +387,13 @@ Line 9
 
         It 'Should not exclude similarly named directories without wildcards' {
             $results = Search-FileContent -Pattern 'MATCH' -Path $script:testDir -Simple -Recurse -ExcludeDirectory 'src'
-            $results.Path | Should-ContainCollection (Join-Path -Path $script:testDir -ChildPath 'src-utils/helper.ps1')
+            $results.Path | Should-ContainCollection (Join-Path -Path (Join-Path -Path $script:testDir -ChildPath 'src-utils') -ChildPath 'helper.ps1')
         }
 
         It 'Should support wildcard directory exclusions' {
             $results = Search-FileContent -Pattern 'MATCH' -Path $script:testDir -Simple -Recurse -ExcludeDirectory 'src*'
-            $results.Path | Should-NotContainCollection (Join-Path -Path $script:testDir -ChildPath 'src/main.ps1')
-            $results.Path | Should-NotContainCollection (Join-Path -Path $script:testDir -ChildPath 'src-utils/helper.ps1')
+            $results.Path | Should-NotContainCollection (Join-Path -Path (Join-Path -Path $script:testDir -ChildPath 'src') -ChildPath 'main.ps1')
+            $results.Path | Should-NotContainCollection (Join-Path -Path (Join-Path -Path $script:testDir -ChildPath 'src-utils') -ChildPath 'helper.ps1')
         }
 
         It 'Should support multiple directory exclusions' {

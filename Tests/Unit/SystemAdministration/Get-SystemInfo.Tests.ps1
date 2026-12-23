@@ -7,7 +7,14 @@ $script:IsLinuxTest = if ($PSVersionTable.PSVersion.Major -lt 6) { $false } else
 BeforeAll {
     $Global:ProgressPreference = 'SilentlyContinue'
 
-    $script:FunctionPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../Functions/SystemAdministration/Get-SystemInfo.ps1'
+    $repoRoot = $PSScriptRoot
+    foreach ($segment in '..', '..', '..')
+    {
+        $repoRoot = Join-Path -Path $repoRoot -ChildPath $segment
+    }
+
+    $categoryDirectory = Join-Path -Path (Join-Path -Path $repoRoot -ChildPath 'Functions') -ChildPath 'SystemAdministration'
+    $script:FunctionPath = Join-Path -Path $categoryDirectory -ChildPath 'Get-SystemInfo.ps1'
     . $script:FunctionPath
 
     $script:DefaultSystemInfo = @(Get-SystemInfo -WarningAction SilentlyContinue)[0]

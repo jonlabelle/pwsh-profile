@@ -57,7 +57,7 @@ Describe 'Reset-NodeModules' -Tag 'Unit' {
     }
 
     It 'Removes only the target dependencies before running npm install in the project' {
-        $otherNodeModules = Join-Path -Path $script:workspacePath -ChildPath 'project 1/node_modules'
+        $otherNodeModules = Join-Path -Path (Join-Path -Path $script:workspacePath -ChildPath 'project 1') -ChildPath 'node_modules'
         $null = New-Item -Path $otherNodeModules -ItemType Directory -Force
         $originalLocation = (Get-Location).Path
 
@@ -202,7 +202,7 @@ Describe 'Reset-NodeModules' -Tag 'Unit' {
 
     Context 'Recursive reinstall' {
         BeforeEach {
-            $script:nestedProjectPath = Join-Path -Path $script:projectPath -ChildPath 'packages/app [2]'
+            $script:nestedProjectPath = Join-Path -Path (Join-Path -Path $script:projectPath -ChildPath 'packages') -ChildPath 'app [2]'
             $script:nestedNodeModulesPath = Join-Path -Path $script:nestedProjectPath -ChildPath 'node_modules'
             $null = New-Item -Path $script:nestedNodeModulesPath -ItemType Directory -Force
             '{}' | Set-Content -LiteralPath (Join-Path -Path $script:nestedProjectPath -ChildPath 'package.json')

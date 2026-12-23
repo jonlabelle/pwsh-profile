@@ -627,7 +627,8 @@ api_key=development_key
         }
 
         It 'Should handle multiple variations in same file' {
-            $results = Search-FileContent -Pattern 'apikey' -Path (Join-Path -Path $script:codebaseDir -ChildPath 'src/config.js') -CaseInsensitive -IncludeCaseVariations -Simple
+            $configPath = Join-Path -Path (Join-Path -Path $script:codebaseDir -ChildPath 'src') -ChildPath 'config.js'
+            $results = Search-FileContent -Pattern 'apikey' -Path $configPath -CaseInsensitive -IncludeCaseVariations -Simple
             $results.Count | Should-BeGreaterThan 1
         }
 

@@ -213,7 +213,7 @@ Describe 'Search-DelimitedFile' {
         It 'infers a tab delimiter for TSV files discovered by directory filter' {
             $directory = Join-Path -Path $TestDrive -ChildPath 'filtered-tsv'
             New-Item -ItemType Directory -Path $directory | Out-Null
-            Set-Content -LiteralPath (Join-Path $directory 'connections.tsv') -Value "Connection`tName`tData`nA`tWest`t1" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $directory -ChildPath 'connections.tsv') -Value "Connection`tName`tData`nA`tWest`t1" -Encoding UTF8
 
             $result = @(Search-DelimitedFile -Path $directory -Filter '*.tsv' -Criteria @{ Name = @('West') })
 
@@ -244,7 +244,7 @@ Describe 'Search-DelimitedFile' {
         It 'detects tab-delimited headers in TXT files discovered by wildcard path' {
             $directory = Join-Path -Path $TestDrive -ChildPath 'wildcard-txt'
             New-Item -ItemType Directory -Path $directory | Out-Null
-            Set-Content -LiteralPath (Join-Path $directory 'connections.txt') -Value "Connection`tName`tData`nA`tWest`t1" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $directory -ChildPath 'connections.txt') -Value "Connection`tName`tData`nA`tWest`t1" -Encoding UTF8
             $pathPattern = Join-Path -Path $directory -ChildPath '*.txt'
 
             $result = @(Search-DelimitedFile -Path $pathPattern -Criteria @{ Name = @('West') })
@@ -498,9 +498,9 @@ Describe 'Search-DelimitedFile' {
             $nestedDirectory = Join-Path -Path $directory -ChildPath 'nested'
             New-Item -ItemType Directory -Path $directory | Out-Null
             New-Item -ItemType Directory -Path $nestedDirectory | Out-Null
-            Set-Content -LiteralPath (Join-Path $directory 'people.csv') -Value "Name,Status`nRoot,Active" -Encoding UTF8
-            Set-Content -LiteralPath (Join-Path $directory 'ignored.txt') -Value "Name,Status`nText,Active" -Encoding UTF8
-            Set-Content -LiteralPath (Join-Path $nestedDirectory 'nested.csv') -Value "Name,Status`nNested,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $directory -ChildPath 'people.csv') -Value "Name,Status`nRoot,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $directory -ChildPath 'ignored.txt') -Value "Name,Status`nText,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $nestedDirectory -ChildPath 'nested.csv') -Value "Name,Status`nNested,Active" -Encoding UTF8
 
             $result = @(Search-DelimitedFile -Path $directory -Criteria @{ Status = '^Active$' } -IncludeFileName)
 
@@ -514,9 +514,9 @@ Describe 'Search-DelimitedFile' {
             $nestedDirectory = Join-Path -Path $directory -ChildPath 'nested'
             New-Item -ItemType Directory -Path $directory | Out-Null
             New-Item -ItemType Directory -Path $nestedDirectory | Out-Null
-            Set-Content -LiteralPath (Join-Path $nestedDirectory 'first.txt') -Value "Name|Status`nText|Active" -Encoding UTF8
-            Set-Content -LiteralPath (Join-Path $nestedDirectory 'second.log') -Value "Name|Status`nLog|Active" -Encoding UTF8
-            Set-Content -LiteralPath (Join-Path $nestedDirectory 'ignored.csv') -Value "Name|Status`nCsv|Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $nestedDirectory -ChildPath 'first.txt') -Value "Name|Status`nText|Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $nestedDirectory -ChildPath 'second.log') -Value "Name|Status`nLog|Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $nestedDirectory -ChildPath 'ignored.csv') -Value "Name|Status`nCsv|Active" -Encoding UTF8
 
             $result = @(Search-DelimitedFile -Path $directory -Criteria @{ Status = 'Active' } -Filter '*.txt', '*.log' -Delimiter '|' -Literal -Exact -Recurse -IncludeFileName)
 
@@ -532,8 +532,8 @@ Describe 'Search-DelimitedFile' {
             New-Item -ItemType Directory -Path $directory | Out-Null
             New-Item -ItemType Directory -Path $excludedDirectory | Out-Null
             New-Item -ItemType Directory -Path $includedDirectory | Out-Null
-            Set-Content -LiteralPath (Join-Path $excludedDirectory 'excluded.csv') -Value "Name,Status`nExcluded,Active" -Encoding UTF8
-            Set-Content -LiteralPath (Join-Path $includedDirectory 'included.csv') -Value "Name,Status`nIncluded,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $excludedDirectory -ChildPath 'excluded.csv') -Value "Name,Status`nExcluded,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $includedDirectory -ChildPath 'included.csv') -Value "Name,Status`nIncluded,Active" -Encoding UTF8
 
             $result = @(Search-DelimitedFile -Path $directory -Criteria @{ Name = 'Included|Excluded' } -Recurse -IncludeFileName)
 
@@ -550,7 +550,7 @@ Describe 'Search-DelimitedFile' {
         It 'does not return duplicates from overlapping filters' {
             $directory = Join-Path -Path $TestDrive -ChildPath 'directory-overlap'
             New-Item -ItemType Directory -Path $directory | Out-Null
-            Set-Content -LiteralPath (Join-Path $directory 'people.csv') -Value "Name,Status`nAlice,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $directory -ChildPath 'people.csv') -Value "Name,Status`nAlice,Active" -Encoding UTF8
 
             $result = @(Search-DelimitedFile -Path $directory -Criteria @{ Name = '^Alice$' } -Filter '*.csv', 'people.csv')
 
@@ -872,12 +872,12 @@ Alice,Active,"one,two"
             $directory = Join-Path -Path $TestDrive -ChildPath 'source-output-discovery'
             $outputDirectory = Join-Path -Path $directory -ChildPath 'matches'
             New-Item -ItemType Directory -Path $outputDirectory -Force | Out-Null
-            Set-Content -LiteralPath (Join-Path $directory 'input.csv') -Value "Name,Status`nAlice,Active" -Encoding UTF8
-            Set-Content -LiteralPath (Join-Path $outputDirectory 'input.csv') -Value "Name,Status`nOld,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $directory -ChildPath 'input.csv') -Value "Name,Status`nAlice,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $outputDirectory -ChildPath 'input.csv') -Value "Name,Status`nOld,Active" -Encoding UTF8
 
             Search-DelimitedFile -Path $directory -Criteria @{ Status = '^Active$' } -Recurse -OutputPath $outputDirectory -OutputBySourceFile
 
-            $exportedRows = @(Import-Csv -LiteralPath (Join-Path $outputDirectory 'input.csv'))
+            $exportedRows = @(Import-Csv -LiteralPath (Join-Path -Path $outputDirectory -ChildPath 'input.csv'))
             $exportedRows.Count | Should-Be 1
             $exportedRows[0].Name | Should-Be 'Alice'
         }
@@ -969,7 +969,7 @@ Alice,Active,"one,two"
         It 'skips an existing output file found during directory discovery' {
             $directory = Join-Path -Path $TestDrive -ChildPath 'output-discovery'
             New-Item -ItemType Directory -Path $directory | Out-Null
-            Set-Content -LiteralPath (Join-Path $directory 'input.csv') -Value "Name,Status`nAlice,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $directory -ChildPath 'input.csv') -Value "Name,Status`nAlice,Active" -Encoding UTF8
             $outputPath = Join-Path -Path $directory -ChildPath 'results.csv'
             Set-Content -LiteralPath $outputPath -Value "unrelated,columns`nold,data" -Encoding UTF8
 
@@ -983,7 +983,7 @@ Alice,Active,"one,two"
         It 'skips an existing output file matched by an input wildcard' {
             $directory = Join-Path -Path $TestDrive -ChildPath 'output-wildcard'
             New-Item -ItemType Directory -Path $directory | Out-Null
-            Set-Content -LiteralPath (Join-Path $directory 'input.csv') -Value "Name,Status`nAlice,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $directory -ChildPath 'input.csv') -Value "Name,Status`nAlice,Active" -Encoding UTF8
             $outputPath = Join-Path -Path $directory -ChildPath 'results.csv'
             Set-Content -LiteralPath $outputPath -Value "unrelated,columns`nold,data" -Encoding UTF8
             $inputPattern = Join-Path -Path $directory -ChildPath '*.csv'
@@ -1050,8 +1050,8 @@ Alice,Active,"one,two"
             $secondDirectory = Join-Path -Path $directory -ChildPath 'second'
             $outputDirectory = Join-Path -Path $TestDrive -ChildPath 'duplicate-source-output'
             New-Item -ItemType Directory -Path $firstDirectory, $secondDirectory, $outputDirectory | Out-Null
-            Set-Content -LiteralPath (Join-Path $firstDirectory 'data.csv') -Value "Name,Status`nFirst,Active" -Encoding UTF8
-            Set-Content -LiteralPath (Join-Path $secondDirectory 'data.csv') -Value "Name,Status`nSecond,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $firstDirectory -ChildPath 'data.csv') -Value "Name,Status`nFirst,Active" -Encoding UTF8
+            Set-Content -LiteralPath (Join-Path -Path $secondDirectory -ChildPath 'data.csv') -Value "Name,Status`nSecond,Active" -Encoding UTF8
 
             { Search-DelimitedFile -Path $directory -Criteria @{ Status = '^Active$' } -Recurse -OutputPath $outputDirectory -OutputBySourceFile -ErrorAction Stop } |
                 Should-Throw '*same per-source output file*'

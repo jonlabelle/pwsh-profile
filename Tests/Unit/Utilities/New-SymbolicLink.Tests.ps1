@@ -198,7 +198,8 @@ Describe 'New-SymbolicLink Unit Tests' -Tag 'Unit', 'Utilities' {
             $targetFile = Join-Path -Path $script:targetDir -ChildPath 'target-for-nested.txt'
             'nested test' | Out-File -FilePath $targetFile -Encoding UTF8
 
-            $nestedLinkPath = Join-Path -Path $script:linkDir -ChildPath 'nested/path/to/link.txt'
+            $nestedDirectory = Join-Path -Path (Join-Path -Path $script:linkDir -ChildPath 'nested') -ChildPath 'path'
+            $nestedLinkPath = Join-Path -Path (Join-Path -Path $nestedDirectory -ChildPath 'to') -ChildPath 'link.txt'
 
             New-SymbolicLink -Path $nestedLinkPath -Target $targetFile
 

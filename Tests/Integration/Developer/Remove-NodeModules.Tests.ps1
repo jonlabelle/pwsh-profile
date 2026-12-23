@@ -171,7 +171,7 @@ Describe 'Remove-NodeModules Integration Tests' -Tag 'Integration' {
 
                 # Create node_modules
                 $NodeModulesPath = Join-Path -Path $proj -ChildPath 'node_modules'
-                $PackagePath = Join-Path -Path $NodeModulesPath -ChildPath '@types/node'
+                $PackagePath = Join-Path -Path (Join-Path -Path $NodeModulesPath -ChildPath '@types') -ChildPath 'node'
                 New-Item -ItemType Directory -Path $PackagePath -Force | Out-Null
                 'typings' | Out-File (Join-Path -Path $PackagePath -ChildPath 'index.d.ts')
             }
@@ -278,7 +278,7 @@ Describe 'Remove-NodeModules Integration Tests' -Tag 'Integration' {
         It 'Should exclude .git directories by default' {
             # Create project in .git directory (should be excluded)
             $GitPath = Join-Path -Path $script:WorkspacePath -ChildPath '.git'
-            $GitProject = Join-Path -Path $GitPath -ChildPath 'hooks/project'
+            $GitProject = Join-Path -Path (Join-Path -Path $GitPath -ChildPath 'hooks') -ChildPath 'project'
             New-Item -ItemType Directory -Path $GitProject -Force | Out-Null
             '{"name":"git-hook"}' | Set-Content (Join-Path -Path $GitProject -ChildPath 'package.json')
             $GitNodeModules = Join-Path -Path $GitProject -ChildPath 'node_modules'
@@ -328,9 +328,9 @@ Describe 'Remove-NodeModules Integration Tests' -Tag 'Integration' {
         It 'Should handle multiple excluded directories' {
             # Create projects in various excluded directories
             $Paths = @(
-                (Join-Path -Path $script:WorkspacePath -ChildPath '.git/hooks'),
-                (Join-Path -Path $script:WorkspacePath -ChildPath 'vendor/lib'),
-                (Join-Path -Path $script:WorkspacePath -ChildPath 'archive/old')
+                (Join-Path -Path (Join-Path -Path $script:WorkspacePath -ChildPath '.git') -ChildPath 'hooks'),
+                (Join-Path -Path (Join-Path -Path $script:WorkspacePath -ChildPath 'vendor') -ChildPath 'lib'),
+                (Join-Path -Path (Join-Path -Path $script:WorkspacePath -ChildPath 'archive') -ChildPath 'old')
             )
 
             foreach ($path in $Paths)
@@ -492,7 +492,7 @@ Describe 'Remove-NodeModules Integration Tests' -Tag 'Integration' {
             New-Item -ItemType Directory -Path $RootNodeModules -Force | Out-Null
 
             # Create subdirectory with its own package.json
-            $SubProject = Join-Path -Path $script:ProjectPath -ChildPath 'tools/builder'
+            $SubProject = Join-Path -Path (Join-Path -Path $script:ProjectPath -ChildPath 'tools') -ChildPath 'builder'
             New-Item -ItemType Directory -Path $SubProject -Force | Out-Null
             '{"name":"builder"}' | Set-Content (Join-Path -Path $SubProject -ChildPath 'package.json')
             $SubNodeModules = Join-Path -Path $SubProject -ChildPath 'node_modules'

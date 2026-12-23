@@ -50,7 +50,7 @@ else
 
 - **DNS Resolution:** Use `[System.Net.Dns]::GetHostAddresses()` instead of Windows-only `Resolve-DnsName`
 - **File Paths:** Use `[System.IO.Path]::` methods for cross-platform compatibility
-- **Join-Path Usage:** Always use named parameters `-Path` and `-ChildPath` for PowerShell 5.1 compatibility. Never use `-AdditionalChildPath` (not available in PS 5.1):
+- **Join-Path Usage:** Always use named parameters `-Path` and `-ChildPath` for PowerShell 5.1 compatibility. Join one segment at a time when constructing paths from known directory and file names. Never use `-AdditionalChildPath` (not available in PS 5.1):
 
   ```powershell
   # CORRECT - Works in PS 5.1 and Core
@@ -257,8 +257,8 @@ function Your-Function
                 $FunctionName,
 
                 [Parameter(Mandatory)]
-                [String]
-                $RelativePath
+                [String[]]
+                $PathSegments
             )
 
             if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
@@ -266,7 +266,12 @@ function Your-Function
                 Write-Verbose "$FunctionName is required - attempting to load it"
 
                 # Resolve path from current script location
-                $dependencyPath = Join-Path -Path $PSScriptRoot -ChildPath $RelativePath
+                $dependencyPath = $PSScriptRoot
+                foreach ($segment in $PathSegments)
+                {
+                    $dependencyPath = Join-Path -Path $dependencyPath -ChildPath $segment
+                }
+
                 $dependencyPath = [System.IO.Path]::GetFullPath($dependencyPath)
 
                 if (Test-Path -Path $dependencyPath -PathType Leaf)
@@ -293,7 +298,7 @@ function Your-Function
         }
 
         # Load dependency if needed
-        Import-DependencyIfNeeded -FunctionName 'Some-RequiredFunction' -RelativePath '..\Category\Some-RequiredFunction.ps1'
+        . Import-DependencyIfNeeded -FunctionName 'Some-RequiredFunction' -PathSegments '..', 'Category', 'Some-RequiredFunction.ps1'
     }
 
     process
@@ -310,7 +315,7 @@ function Your-Function
 # Load Invoke-ElevatedCommand if needed for Machine scope
 if ($Scope -eq 'Machine' -and $script:IsWindowsPlatform)
 {
-    Import-DependencyIfNeeded -FunctionName 'Invoke-ElevatedCommand' -RelativePath '..\SystemAdministration\Invoke-ElevatedCommand.ps1'
+    . Import-DependencyIfNeeded -FunctionName 'Invoke-ElevatedCommand' -PathSegments '..', 'SystemAdministration', 'Invoke-ElevatedCommand.ps1'
 }
 ```
 

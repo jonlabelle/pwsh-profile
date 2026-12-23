@@ -2,7 +2,14 @@
     # Suppress progress bars to prevent freezing in non-interactive environments
     $Global:ProgressPreference = 'SilentlyContinue'
 
-    $functionPath = Join-Path -Path $PSScriptRoot -ChildPath '..\..\..\Functions\SystemAdministration\Show-SystemResourceMonitor.ps1'
+    $repoRoot = $PSScriptRoot
+    foreach ($segment in '..', '..', '..')
+    {
+        $repoRoot = Join-Path -Path $repoRoot -ChildPath $segment
+    }
+
+    $categoryDirectory = Join-Path -Path (Join-Path -Path $repoRoot -ChildPath 'Functions') -ChildPath 'SystemAdministration'
+    $functionPath = Join-Path -Path $categoryDirectory -ChildPath 'Show-SystemResourceMonitor.ps1'
     $functionPath = [System.IO.Path]::GetFullPath($functionPath)
     . $functionPath
 }

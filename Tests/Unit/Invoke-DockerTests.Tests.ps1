@@ -1,7 +1,7 @@
 #Requires -Modules Pester
 
 BeforeAll {
-    $script:InvokeDockerTestsSourcePath = Join-Path -Path $PSScriptRoot -ChildPath '../Invoke-DockerTests.ps1'
+    $script:InvokeDockerTestsSourcePath = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath '..') -ChildPath 'Invoke-DockerTests.ps1'
     $script:PowerShellExecutable = (Get-Process -Id $PID).Path
 
     if (-not $script:PowerShellExecutable)

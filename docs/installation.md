@@ -79,7 +79,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File ./install.ps1
 To pass parameters while downloading the installer from GitHub, save it first and then run it with `-File`:
 
 ```powershell
-$installScript = Join-Path ([System.IO.Path]::GetTempPath()) 'pwsh-profile-install.ps1'
+$installScript = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath 'pwsh-profile-install.ps1'
 irm 'https://raw.githubusercontent.com/jonlabelle/pwsh-profile/main/install.ps1' -OutFile $installScript
 pwsh -NoProfile -ExecutionPolicy Bypass -File $installScript -FullCloneHistory -SkipBackup
 ```
@@ -108,7 +108,7 @@ You can restore a profile from a previous backup created by the install script. 
 Restore from a backup without creating a new backup:
 
 ```powershell
-$installScript = Join-Path ([System.IO.Path]::GetTempPath()) 'pwsh-profile-install.ps1'
+$installScript = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath 'pwsh-profile-install.ps1'
 irm 'https://raw.githubusercontent.com/jonlabelle/pwsh-profile/main/install.ps1' -OutFile $installScript
 pwsh -NoProfile -ExecutionPolicy Bypass -File $installScript -RestorePath 'C:\Users\you\Documents\WindowsPowerShell-backup-20251116-110000'
 ```
@@ -116,7 +116,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File $installScript -RestorePath 'C:\Us
 Restore and save the current profile first:
 
 ```powershell
-$installScript = Join-Path ([System.IO.Path]::GetTempPath()) 'pwsh-profile-install.ps1'
+$installScript = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath 'pwsh-profile-install.ps1'
 irm 'https://raw.githubusercontent.com/jonlabelle/pwsh-profile/main/install.ps1' -OutFile $installScript
 pwsh -NoProfile -ExecutionPolicy Bypass -File $installScript -RestorePath 'C:\Users\you\Documents\WindowsPowerShell-backup-20251116-110000' -BackupPath 'C:\Users\you\Documents\WindowsPowerShell-backup-pre-restore'
 ```

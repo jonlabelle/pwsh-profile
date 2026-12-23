@@ -26,7 +26,7 @@ Describe 'install.ps1 integration tests' {
                 & $script:installScript -ProfileRoot $profileRoot -RepositoryUrl $script:repoRoot -Verbose:$false
 
                 Test-Path (Join-Path -Path $profileRoot -ChildPath 'Microsoft.PowerShell_profile.ps1') | Should-BeTruthy
-                $gitConfigPath = Join-Path -Path $profileRoot -ChildPath '.git/config'
+                $gitConfigPath = Join-Path -Path (Join-Path -Path $profileRoot -ChildPath '.git') -ChildPath 'config'
                 Test-Path $gitConfigPath | Should-BeTruthy
                 $gitConfigContent = Get-Content $gitConfigPath -Raw
                 $originMatch = [regex]::Match(
@@ -116,28 +116,28 @@ Describe 'install.ps1 integration tests' {
                 New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
 
                 Set-Content -Path (Join-Path -Path $profileRoot -ChildPath 'stale-root.ps1') -Value '# stale root'
-                $staleFunctionPath = Join-Path -Path $profileRoot -ChildPath 'Functions/Old'
+                $staleFunctionPath = Join-Path -Path (Join-Path -Path $profileRoot -ChildPath 'Functions') -ChildPath 'Old'
                 New-Item -ItemType Directory -Path $staleFunctionPath -Force | Out-Null
                 Set-Content -Path (Join-Path -Path $staleFunctionPath -ChildPath 'stale.ps1') -Value '# stale function'
 
-                $localFunctionPath = Join-Path -Path $profileRoot -ChildPath 'Functions/Local'
+                $localFunctionPath = Join-Path -Path (Join-Path -Path $profileRoot -ChildPath 'Functions') -ChildPath 'Local'
                 New-Item -ItemType Directory -Path $localFunctionPath -Force | Out-Null
                 Set-Content -Path (Join-Path -Path $localFunctionPath -ChildPath 'original.ps1') -Value '# local function'
 
-                $modulePath = Join-Path -Path $profileRoot -ChildPath 'Modules/UserModule'
+                $modulePath = Join-Path -Path (Join-Path -Path $profileRoot -ChildPath 'Modules') -ChildPath 'UserModule'
                 New-Item -ItemType Directory -Path $modulePath -Force | Out-Null
                 Set-Content -Path (Join-Path -Path $modulePath -ChildPath 'UserModule.psm1') -Value '# user module'
 
                 Set-Content -Path (Join-Path -Path $sourceRoot -ChildPath 'Microsoft.PowerShell_profile.ps1') -Value '# installed profile'
-                $newFunctionPath = Join-Path -Path $sourceRoot -ChildPath 'Functions/New'
+                $newFunctionPath = Join-Path -Path (Join-Path -Path $sourceRoot -ChildPath 'Functions') -ChildPath 'New'
                 New-Item -ItemType Directory -Path $newFunctionPath -Force | Out-Null
                 Set-Content -Path (Join-Path -Path $newFunctionPath -ChildPath 'new.ps1') -Value '# new function'
 
-                $sourceLocalFunctionPath = Join-Path -Path $sourceRoot -ChildPath 'Functions/Local'
+                $sourceLocalFunctionPath = Join-Path -Path (Join-Path -Path $sourceRoot -ChildPath 'Functions') -ChildPath 'Local'
                 New-Item -ItemType Directory -Path $sourceLocalFunctionPath -Force | Out-Null
                 Set-Content -Path (Join-Path -Path $sourceLocalFunctionPath -ChildPath 'source-only.ps1') -Value '# source local function'
 
-                $sourceModulePath = Join-Path -Path $sourceRoot -ChildPath 'Modules/SourceModule'
+                $sourceModulePath = Join-Path -Path (Join-Path -Path $sourceRoot -ChildPath 'Modules') -ChildPath 'SourceModule'
                 New-Item -ItemType Directory -Path $sourceModulePath -Force | Out-Null
                 Set-Content -Path (Join-Path -Path $sourceModulePath -ChildPath 'SourceModule.psm1') -Value '# source module'
 
@@ -146,12 +146,14 @@ Describe 'install.ps1 integration tests' {
                 Test-Path (Join-Path -Path $profileRoot -ChildPath 'Microsoft.PowerShell_profile.ps1') | Should-BeTruthy
                 Test-Path (Join-Path -Path $profileRoot -ChildPath 'stale-root.ps1') | Should-BeFalsy
                 Test-Path (Join-Path -Path $staleFunctionPath -ChildPath 'stale.ps1') | Should-BeFalsy
-                Test-Path (Join-Path -Path $profileRoot -ChildPath 'Functions/New/new.ps1') | Should-BeTruthy
+                $installedNewFunctionPath = Join-Path -Path (Join-Path -Path $profileRoot -ChildPath 'Functions') -ChildPath 'New'
+                Test-Path (Join-Path -Path $installedNewFunctionPath -ChildPath 'new.ps1') | Should-BeTruthy
 
-                Test-Path (Join-Path -Path $profileRoot -ChildPath 'Functions/Local/original.ps1') | Should-BeTruthy
-                Test-Path (Join-Path -Path $profileRoot -ChildPath 'Functions/Local/source-only.ps1') | Should-BeFalsy
-                Test-Path (Join-Path -Path $profileRoot -ChildPath 'Modules/UserModule/UserModule.psm1') | Should-BeTruthy
-                Test-Path (Join-Path -Path $profileRoot -ChildPath 'Modules/SourceModule/SourceModule.psm1') | Should-BeFalsy
+                Test-Path (Join-Path -Path $localFunctionPath -ChildPath 'original.ps1') | Should-BeTruthy
+                Test-Path (Join-Path -Path $localFunctionPath -ChildPath 'source-only.ps1') | Should-BeFalsy
+                Test-Path (Join-Path -Path $modulePath -ChildPath 'UserModule.psm1') | Should-BeTruthy
+                $installedSourceModulePath = Join-Path -Path (Join-Path -Path $profileRoot -ChildPath 'Modules') -ChildPath 'SourceModule'
+                Test-Path (Join-Path -Path $installedSourceModulePath -ChildPath 'SourceModule.psm1') | Should-BeFalsy
             }
             finally
             {
@@ -164,7 +166,8 @@ Describe 'install.ps1 integration tests' {
 
         It 'keeps locked content under preserved module paths without aborting installation' {
             $testRoot = Join-Path -Path $TestDrive -ChildPath ('InstallLockedPreserve_{0}' -f ([guid]::NewGuid().ToString('N')))
-            $profileRoot = Join-Path -Path $testRoot -ChildPath 'OneDrive/Documents/WindowsPowerShell'
+            $documentsPath = Join-Path -Path (Join-Path -Path $testRoot -ChildPath 'OneDrive') -ChildPath 'Documents'
+            $profileRoot = Join-Path -Path $documentsPath -ChildPath 'WindowsPowerShell'
             $sourceRoot = Join-Path -Path $testRoot -ChildPath 'SourceRoot'
 
             try
@@ -172,19 +175,18 @@ Describe 'install.ps1 integration tests' {
                 New-Item -ItemType Directory -Path $sourceRoot -Force | Out-Null
                 Set-Content -Path (Join-Path -Path $sourceRoot -ChildPath 'Microsoft.PowerShell_profile.ps1') -Value '# installed profile'
 
-                $sourceModulePath = Join-Path -Path $sourceRoot -ChildPath 'Modules/SourceModule'
+                $sourceModulePath = Join-Path -Path (Join-Path -Path $sourceRoot -ChildPath 'Modules') -ChildPath 'SourceModule'
                 New-Item -ItemType Directory -Path $sourceModulePath -Force | Out-Null
                 Set-Content -Path (Join-Path -Path $sourceModulePath -ChildPath 'SourceModule.psm1') -Value '# source module'
 
                 New-Item -ItemType Directory -Path $profileRoot -Force | Out-Null
                 Set-Content -Path (Join-Path -Path $profileRoot -ChildPath 'stale-root.ps1') -Value '# stale root'
 
-                $psReadLinePath = Join-Path -Path $profileRoot -ChildPath 'Modules/PSReadLine/2.3.6'
+                $modulesRoot = Join-Path -Path $profileRoot -ChildPath 'Modules'
+                $psReadLinePath = Join-Path -Path (Join-Path -Path $modulesRoot -ChildPath 'PSReadLine') -ChildPath '2.3.6'
                 New-Item -ItemType Directory -Path $psReadLinePath -Force | Out-Null
                 $lockedModuleFile = Join-Path -Path $psReadLinePath -ChildPath 'PSReadLine.dll'
                 Set-Content -Path $lockedModuleFile -Value 'locked module content'
-
-                $modulesRoot = Join-Path -Path $profileRoot -ChildPath 'Modules'
 
                 # Simulate Windows locking semantics for a loaded PSReadLine file in a synced profile path.
                 function Copy-Item
@@ -226,12 +228,15 @@ Describe 'install.ps1 integration tests' {
                 Test-Path (Join-Path -Path $profileRoot -ChildPath 'stale-root.ps1') | Should-BeFalsy
                 Test-Path $lockedModuleFile | Should-BeTruthy
                 (Get-Content $lockedModuleFile) | Should-Be 'locked module content'
-                Test-Path (Join-Path -Path $profileRoot -ChildPath 'Modules/SourceModule/SourceModule.psm1') | Should-BeFalsy
+                $installedSourceModulePath = Join-Path -Path $modulesRoot -ChildPath 'SourceModule'
+                Test-Path (Join-Path -Path $installedSourceModulePath -ChildPath 'SourceModule.psm1') | Should-BeFalsy
 
                 $backup = Get-ChildItem -Path (Split-Path -Parent $profileRoot) -Directory -Filter 'WindowsPowerShell-backup-*' | Select-Object -First 1
                 $backup | Should -Not -BeNullOrEmpty
                 Test-Path (Join-Path -Path $backup.FullName -ChildPath 'stale-root.ps1') | Should-BeTruthy
-                Test-Path (Join-Path -Path $backup.FullName -ChildPath 'Modules/PSReadLine/2.3.6/PSReadLine.dll') | Should-BeFalsy
+                $backupModulePath = Join-Path -Path (Join-Path -Path $backup.FullName -ChildPath 'Modules') -ChildPath 'PSReadLine'
+                $backupModuleVersionPath = Join-Path -Path $backupModulePath -ChildPath '2.3.6'
+                Test-Path (Join-Path -Path $backupModuleVersionPath -ChildPath 'PSReadLine.dll') | Should-BeFalsy
             }
             finally
             {
@@ -312,7 +317,7 @@ Describe 'install.ps1 integration tests' {
 
                 Test-Path (Join-Path -Path $profileRoot -ChildPath 'Microsoft.PowerShell_profile.ps1') | Should-BeTruthy
                 (Get-Content (Join-Path -Path $profileRoot -ChildPath 'Microsoft.PowerShell_profile.ps1')) | Should-Be '# git remote profile'
-                Test-Path (Join-Path -Path $profileRoot -ChildPath 'Modules/RemoteModule.psm1') | Should-BeTruthy
+                Test-Path (Join-Path -Path (Join-Path -Path $profileRoot -ChildPath 'Modules') -ChildPath 'RemoteModule.psm1') | Should-BeTruthy
             }
             finally
             {
@@ -401,7 +406,8 @@ Describe 'install.ps1 integration tests' {
                 & $script:installScript -ProfileRoot $profileRoot -LocalSourcePath $script:repoRoot -SkipBackup -SkipPreserveDirectories -Verbose:$false
 
                 # Functions/Local exists in the repo, so check if user files were NOT preserved
-                $funcLocalTestFile = Join-Path -Path (Join-Path -Path $profileRoot -ChildPath 'Functions/Local') -ChildPath 'test.txt'
+                $localFunctionsPath = Join-Path -Path (Join-Path -Path $profileRoot -ChildPath 'Functions') -ChildPath 'Local'
+                $funcLocalTestFile = Join-Path -Path $localFunctionsPath -ChildPath 'test.txt'
                 Test-Path $funcLocalTestFile | Should-BeFalsy
 
                 # These directories should be reinstalled fresh (no preserved user files)

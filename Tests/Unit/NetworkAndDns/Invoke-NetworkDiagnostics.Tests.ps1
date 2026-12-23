@@ -2,7 +2,14 @@ BeforeAll {
     # Suppress progress bars to prevent freezing in non-interactive environments
     $Global:ProgressPreference = 'SilentlyContinue'
 
-    $invokePath = Join-Path -Path $PSScriptRoot -ChildPath '..\..\..\Functions\NetworkAndDns\Invoke-NetworkDiagnostics.ps1'
+    $repoRoot = $PSScriptRoot
+    foreach ($segment in '..', '..', '..')
+    {
+        $repoRoot = Join-Path -Path $repoRoot -ChildPath $segment
+    }
+
+    $categoryDirectory = Join-Path -Path (Join-Path -Path $repoRoot -ChildPath 'Functions') -ChildPath 'NetworkAndDns'
+    $invokePath = Join-Path -Path $categoryDirectory -ChildPath 'Invoke-NetworkDiagnostics.ps1'
     $invokePath = [System.IO.Path]::GetFullPath($invokePath)
 
     function Get-NetworkMetric

@@ -3,7 +3,14 @@
 BeforeAll {
     $Global:ProgressPreference = 'SilentlyContinue'
 
-    $script:FunctionPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../Functions/Utilities/Show-FileStorageMetrics.ps1'
+    $repoRoot = $PSScriptRoot
+    foreach ($segment in '..', '..', '..')
+    {
+        $repoRoot = Join-Path -Path $repoRoot -ChildPath $segment
+    }
+
+    $categoryDirectory = Join-Path -Path (Join-Path -Path $repoRoot -ChildPath 'Functions') -ChildPath 'Utilities'
+    $script:FunctionPath = Join-Path -Path $categoryDirectory -ChildPath 'Show-FileStorageMetrics.ps1'
     $script:FunctionPath = [System.IO.Path]::GetFullPath($script:FunctionPath)
     . $script:FunctionPath
 
@@ -204,7 +211,8 @@ Describe 'Show-FileStorageMetrics' {
 
         It 'does not enter child directories unless Recurse is supplied' {
             New-StorageMetricTestFile -Path (Join-Path -Path $script:TestRoot -ChildPath 'root.log') -Length 10 | Out-Null
-            New-StorageMetricTestFile -Path (Join-Path -Path $script:TestRoot -ChildPath 'nested/child.log') -Length 20 | Out-Null
+            $childPath = Join-Path -Path (Join-Path -Path $script:TestRoot -ChildPath 'nested') -ChildPath 'child.log'
+            New-StorageMetricTestFile -Path $childPath -Length 20 | Out-Null
 
             $flat = Show-FileStorageMetrics -Path $script:TestRoot -Filter '*.log' -AllDates -AsObject
             $recursive = Show-FileStorageMetrics -Path $script:TestRoot -Filter '*.log' -AllDates -Recurse -AsObject
@@ -652,7 +660,7 @@ Describe 'Show-FileStorageMetrics' {
         }
 
         It 'rejects invalid CSV targets before scanning' {
-            $missingDirectoryCsv = Join-Path -Path $script:TestRoot -ChildPath 'missing/report.csv'
+            $missingDirectoryCsv = Join-Path -Path (Join-Path -Path $script:TestRoot -ChildPath 'missing') -ChildPath 'report.csv'
             $wrongExtension = Join-Path -Path $script:TestRoot -ChildPath 'report.json'
 
             { Show-FileStorageMetrics -Path $script:TestRoot -AllDates -CsvPath $missingDirectoryCsv -AsObject } |

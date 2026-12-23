@@ -110,7 +110,7 @@ Describe 'ConvertFrom-Base64' -Tag 'Unit' {
         }
 
         It 'Should create output directory if it does not exist' {
-            $nestedPath = Join-Path -Path $TestDrive -ChildPath 'nested/folder/output.txt'
+            $nestedPath = Join-Path -Path (Join-Path -Path (Join-Path -Path $TestDrive -ChildPath 'nested') -ChildPath 'folder') -ChildPath 'output.txt'
             $encoded = 'VGVzdA=='
 
             ConvertFrom-Base64 -InputObject $encoded -OutputPath $nestedPath

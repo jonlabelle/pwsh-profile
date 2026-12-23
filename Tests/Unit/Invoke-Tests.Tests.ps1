@@ -3,8 +3,10 @@
 BeforeAll {
     $Global:ProgressPreference = 'SilentlyContinue'
 
-    $script:InvokeTestsSourcePath = Join-Path -Path $PSScriptRoot -ChildPath '../../Invoke-Tests.ps1'
-    $script:TimingSummarySourcePath = Join-Path -Path $PSScriptRoot -ChildPath '../Write-TestTimingSummary.ps1'
+    $testsDirectory = Join-Path -Path $PSScriptRoot -ChildPath '..'
+    $repoRoot = Join-Path -Path $testsDirectory -ChildPath '..'
+    $script:InvokeTestsSourcePath = Join-Path -Path $repoRoot -ChildPath 'Invoke-Tests.ps1'
+    $script:TimingSummarySourcePath = Join-Path -Path $testsDirectory -ChildPath 'Write-TestTimingSummary.ps1'
     $script:PowerShellExecutable = (Get-Process -Id $PID).Path
 
     if (-not $script:PowerShellExecutable)

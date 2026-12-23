@@ -176,7 +176,14 @@ Describe 'MediaProcessing Functions Integration' -Tag 'Integration' {
             $null = & exiftool -overwrite_original '-Make=Test Camera' '-Comment=Synthetic comment' $sampleImage
             $LASTEXITCODE | Should-Be 0
 
-            $cleanerPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../Functions/MediaProcessing/Remove-ImageMetadata.ps1'
+            $repoRoot = $PSScriptRoot
+            foreach ($segment in '..', '..', '..')
+            {
+                $repoRoot = Join-Path -Path $repoRoot -ChildPath $segment
+            }
+
+            $categoryDirectory = Join-Path -Path (Join-Path -Path $repoRoot -ChildPath 'Functions') -ChildPath 'MediaProcessing'
+            $cleanerPath = Join-Path -Path $categoryDirectory -ChildPath 'Remove-ImageMetadata.ps1'
             $isolatedSession = [PowerShell]::Create()
             try
             {

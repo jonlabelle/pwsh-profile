@@ -79,7 +79,7 @@ function Update-Profile
         # Resolve the repo root from this script's known location (Functions/ProfileManagement/)
         $profileDirectory = if ([String]::IsNullOrWhiteSpace($ProfileRoot))
         {
-            [System.IO.Path]::GetFullPath((Join-Path -Path $PSScriptRoot -ChildPath (Join-Path -Path '..' -ChildPath '..')))
+            [System.IO.Path]::GetFullPath((Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath '..') -ChildPath '..'))
         }
         else
         {

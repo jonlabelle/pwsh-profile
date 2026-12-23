@@ -111,7 +111,7 @@ function Invoke-DockerPrivateHelper
 '@
     [System.IO.File]::WriteAllText($privateFunctionPath, $privateFunctionContent, [System.Text.UTF8Encoding]::new($false))
 
-    $internalHelperPath = Join-Path -Path $script:TestFunctionsDir -ChildPath 'Developer/GitHubConfigurationHelpers.ps1'
+    $internalHelperPath = Join-Path -Path (Join-Path -Path $script:TestFunctionsDir -ChildPath 'Developer') -ChildPath 'GitHubConfigurationHelpers.ps1'
     $internalHelperContent = @'
 <#
 .SYNOPSIS

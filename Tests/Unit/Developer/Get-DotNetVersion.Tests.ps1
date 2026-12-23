@@ -4,7 +4,14 @@ BeforeAll {
     # Suppress progress bars to prevent freezing in non-interactive environments
     $Global:ProgressPreference = 'SilentlyContinue'
 
-    $script:FunctionPath = Join-Path -Path $PSScriptRoot -ChildPath '../../../Functions/Developer/Get-DotNetVersion.ps1'
+    $repoRoot = $PSScriptRoot
+    foreach ($segment in '..', '..', '..')
+    {
+        $repoRoot = Join-Path -Path $repoRoot -ChildPath $segment
+    }
+
+    $categoryDirectory = Join-Path -Path (Join-Path -Path $repoRoot -ChildPath 'Functions') -ChildPath 'Developer'
+    $script:FunctionPath = Join-Path -Path $categoryDirectory -ChildPath 'Get-DotNetVersion.ps1'
 
     . $script:FunctionPath
 }

@@ -228,8 +228,8 @@ Describe 'Rename-File Integration Tests' -Tag 'Integration', 'Utilities' {
             Rename-File -Path $script:testRoot -Recurse -ReplaceSpacesWith '_' -ToLower
 
             Test-Path (Join-Path -Path $script:testRoot -ChildPath 'test_file.txt') | Should-Be $true
-            Test-Path (Join-Path -Path $script:testRoot -ChildPath 'SubDir1/test_file_1.txt') | Should-Be $true
-            Test-Path (Join-Path -Path $script:testRoot -ChildPath 'SubDir2/test_file_2.txt') | Should-Be $true
+            Test-Path (Join-Path -Path (Join-Path -Path $script:testRoot -ChildPath 'SubDir1') -ChildPath 'test_file_1.txt') | Should-Be $true
+            Test-Path (Join-Path -Path (Join-Path -Path $script:testRoot -ChildPath 'SubDir2') -ChildPath 'test_file_2.txt') | Should-Be $true
         }
     }
 

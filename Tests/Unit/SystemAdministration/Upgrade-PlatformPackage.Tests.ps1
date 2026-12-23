@@ -155,7 +155,14 @@ Describe 'Upgrade-PlatformPackage' {
             $brewPath = & $script:NewNativeBrewCommand -Directory $nativeCommandDirectory
             $brewLogPath = Join-Path -Path $nativeCommandDirectory -ChildPath 'brew-invocations.log'
             $childScriptPath = Join-Path -Path $TestDrive -ChildPath 'invoke-upgrade-platform-package.ps1'
-            $functionPath = [System.IO.Path]::GetFullPath((Join-Path -Path $PSScriptRoot -ChildPath '../../../Functions/SystemAdministration/Upgrade-PlatformPackage.ps1'))
+            $repoRoot = $PSScriptRoot
+            foreach ($segment in '..', '..', '..')
+            {
+                $repoRoot = Join-Path -Path $repoRoot -ChildPath $segment
+            }
+
+            $categoryDirectory = Join-Path -Path (Join-Path -Path $repoRoot -ChildPath 'Functions') -ChildPath 'SystemAdministration'
+            $functionPath = [System.IO.Path]::GetFullPath((Join-Path -Path $categoryDirectory -ChildPath 'Upgrade-PlatformPackage.ps1'))
 
             $childScript = @'
 $ErrorActionPreference = 'Stop'

@@ -252,10 +252,10 @@ Describe 'Remove-OldFile Integration Tests' {
             $result.FilesRemoved | Should-Be 1
 
             # File in excluded directory should remain
-            Test-Path (Join-Path -Path $script:dirExcludeTest -ChildPath 'KeepMe/file_keep.txt') | Should-Be $true
+            Test-Path (Join-Path -Path (Join-Path -Path $script:dirExcludeTest -ChildPath 'KeepMe') -ChildPath 'file_keep.txt') | Should-Be $true
 
             # File in processed directory should be removed
-            Test-Path (Join-Path -Path $script:dirExcludeTest -ChildPath 'ProcessMe/file_process.txt') | Should-Be $false
+            Test-Path (Join-Path -Path (Join-Path -Path $script:dirExcludeTest -ChildPath 'ProcessMe') -ChildPath 'file_process.txt') | Should-Be $false
         }
     }
 
@@ -297,12 +297,12 @@ Describe 'Remove-OldFile Integration Tests' {
             $result.DirectoriesRemoved | Should-BeGreaterThanOrEqual 2
 
             # Empty directories should be removed
-            Test-Path (Join-Path -Path $script:emptyDirTest -ChildPath 'SubDir1/SubDir2') | Should-Be $false
+            Test-Path (Join-Path -Path (Join-Path -Path $script:emptyDirTest -ChildPath 'SubDir1') -ChildPath 'SubDir2') | Should-Be $false
             Test-Path (Join-Path -Path $script:emptyDirTest -ChildPath 'SubDir1') | Should-Be $false
 
             # Directory with remaining files should exist
             Test-Path (Join-Path -Path $script:emptyDirTest -ChildPath 'MixedDir') | Should-Be $true
-            Test-Path (Join-Path -Path $script:emptyDirTest -ChildPath 'MixedDir/new.txt') | Should-Be $true
+            Test-Path (Join-Path -Path (Join-Path -Path $script:emptyDirTest -ChildPath 'MixedDir') -ChildPath 'new.txt') | Should-Be $true
         }
 
         It 'Should not remove directories when flag not set' {

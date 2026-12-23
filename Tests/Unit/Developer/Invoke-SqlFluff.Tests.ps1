@@ -454,7 +454,7 @@ Describe 'Invoke-SqlFluff' {
         }
 
         It 'Throws when explicitly specified config path does not exist' {
-            $missingConfig = Join-Path -Path $script:TestDir -ChildPath 'no-such-dir/.sqlfluff'
+            $missingConfig = Join-Path -Path (Join-Path -Path $script:TestDir -ChildPath 'no-such-dir') -ChildPath '.sqlfluff'
 
             { Invoke-SqlFluff -Mode lint -Path $script:SqlFile -ConfigPath $missingConfig } | Should-Throw 'Config file not found*'
         }
@@ -554,7 +554,7 @@ Describe 'Invoke-SqlFluff' {
         }
 
         It 'Expands wildcard Path patterns recursively with -Recurse' {
-            $subDir = Join-Path -Path $script:TestDir -ChildPath 'nested/deeper'
+            $subDir = Join-Path -Path (Join-Path -Path $script:TestDir -ChildPath 'nested') -ChildPath 'deeper'
             New-Item -Path $subDir -ItemType Directory -Force | Out-Null
             'SELECT 1' | Set-Content -LiteralPath (Join-Path -Path $subDir -ChildPath 'one.sql')
             'SELECT 2' | Set-Content -LiteralPath (Join-Path -Path $subDir -ChildPath 'two.sql')

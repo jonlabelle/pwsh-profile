@@ -87,7 +87,7 @@ function Invoke-GroupPolicyUpdate
                 [String]$FunctionName,
 
                 [Parameter(Mandatory)]
-                [String]$RelativePath
+                [String[]]$PathSegments
             )
 
             if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
@@ -95,7 +95,12 @@ function Invoke-GroupPolicyUpdate
                 Write-Verbose "$FunctionName is required - attempting to load it"
 
                 # Resolve path from current script location
-                $dependencyPath = Join-Path -Path $PSScriptRoot -ChildPath $RelativePath
+                $dependencyPath = $PSScriptRoot
+                foreach ($segment in $PathSegments)
+                {
+                    $dependencyPath = Join-Path -Path $dependencyPath -ChildPath $segment
+                }
+
                 $dependencyPath = [System.IO.Path]::GetFullPath($dependencyPath)
 
                 if (Test-Path -Path $dependencyPath -PathType Leaf)
@@ -142,7 +147,7 @@ function Invoke-GroupPolicyUpdate
         }
 
         # Load Invoke-ElevatedCommand dependency
-        . Import-DependencyIfNeeded -FunctionName 'Invoke-ElevatedCommand' -RelativePath '..\SystemAdministration\Invoke-ElevatedCommand.ps1'
+        . Import-DependencyIfNeeded -FunctionName 'Invoke-ElevatedCommand' -PathSegments '..', 'SystemAdministration', 'Invoke-ElevatedCommand.ps1'
     }
 
     process

@@ -206,7 +206,7 @@ function Update-AllModule
                 [String]$FunctionName,
 
                 [Parameter(Mandatory)]
-                [String]$RelativePath
+                [String[]]$PathSegments
             )
 
             if (-not (Test-Path -LiteralPath "Function:\$FunctionName"))
@@ -214,7 +214,12 @@ function Update-AllModule
                 Write-Verbose "$FunctionName is required - attempting to load it"
 
                 # Resolve path from current script location
-                $dependencyPath = Join-Path -Path $PSScriptRoot -ChildPath $RelativePath
+                $dependencyPath = $PSScriptRoot
+                foreach ($segment in $PathSegments)
+                {
+                    $dependencyPath = Join-Path -Path $dependencyPath -ChildPath $segment
+                }
+
                 $dependencyPath = [System.IO.Path]::GetFullPath($dependencyPath)
 
                 if (Test-Path -Path $dependencyPath -PathType Leaf)
@@ -330,12 +335,12 @@ function Update-AllModule
         # Load Invoke-ElevatedCommand if needed for UseElevation
         if ($UseElevation -and $script:IsWindowsPlatform)
         {
-            . Import-DependencyIfNeeded -FunctionName 'Invoke-ElevatedCommand' -RelativePath '..\SystemAdministration\Invoke-ElevatedCommand.ps1'
+            . Import-DependencyIfNeeded -FunctionName 'Invoke-ElevatedCommand' -PathSegments '..', 'SystemAdministration', 'Invoke-ElevatedCommand.ps1'
         }
 
         if ($RemoveOldVersions)
         {
-            . Import-DependencyIfNeeded -FunctionName 'Remove-OldModule' -RelativePath 'Remove-OldModule.ps1'
+            . Import-DependencyIfNeeded -FunctionName 'Remove-OldModule' -PathSegments 'Remove-OldModule.ps1'
         }
 
         # Check PowerShellGet version for SkipPublisherCheck compatibility

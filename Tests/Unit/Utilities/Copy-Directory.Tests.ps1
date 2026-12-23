@@ -214,12 +214,12 @@ Describe 'Copy-Directory' {
             New-Item -ItemType Directory -Path $testSource -Force | Out-Null
             New-Item -ItemType Directory -Path (Join-Path -Path $testSource -ChildPath 'subdir') -Force | Out-Null
             'root content' | Set-Content -Path (Join-Path -Path $testSource -ChildPath 'root.txt')
-            'nested content' | Set-Content -Path (Join-Path -Path $testSource -ChildPath 'subdir/nested.txt')
+            'nested content' | Set-Content -Path (Join-Path -Path (Join-Path -Path $testSource -ChildPath 'subdir') -ChildPath 'nested.txt')
 
             $result = Copy-Directory -Source $testSource -Destination $testDest -UpdateMode Skip
 
             Test-Path (Join-Path -Path $testDest -ChildPath 'root.txt') | Should-BeTruthy
-            Test-Path (Join-Path -Path $testDest -ChildPath 'subdir/nested.txt') | Should-BeFalsy
+            Test-Path (Join-Path -Path (Join-Path -Path $testDest -ChildPath 'subdir') -ChildPath 'nested.txt') | Should-BeFalsy
             $result.TotalDirectories | Should-Be 0
         }
     }
@@ -361,14 +361,14 @@ Describe 'Copy-Directory' {
             $testDest = Join-Path -Path $testSource -ChildPath 'backup'
             New-Item -ItemType Directory -Path "$testSource\subdir" -Force | Out-Null
             'root content' | Set-Content -Path (Join-Path -Path $testSource -ChildPath 'root.txt')
-            'nested content' | Set-Content -Path (Join-Path -Path $testSource -ChildPath 'subdir/nested.txt')
+            'nested content' | Set-Content -Path (Join-Path -Path (Join-Path -Path $testSource -ChildPath 'subdir') -ChildPath 'nested.txt')
 
             {
                 Copy-Directory -Source $testSource -Destination $testDest -UpdateMode Skip
             } | Should -Not -Throw
 
             Test-Path (Join-Path -Path $testDest -ChildPath 'root.txt') | Should-BeTruthy
-            Test-Path (Join-Path -Path $testDest -ChildPath 'subdir/nested.txt') | Should-BeFalsy
+            Test-Path (Join-Path -Path (Join-Path -Path $testDest -ChildPath 'subdir') -ChildPath 'nested.txt') | Should-BeFalsy
         }
     }
 
@@ -456,8 +456,8 @@ Describe 'Copy-Directory' {
             $result.TotalFiles | Should-Be 2
             Test-Path (Join-Path -Path $testDest -ChildPath 'keep.txt') | Should-BeTruthy
             Test-Path (Join-Path -Path $testDest -ChildPath 'secret.txt') | Should-BeFalsy
-            Test-Path (Join-Path -Path $testDest -ChildPath 'nested/keep.md') | Should-BeTruthy
-            Test-Path (Join-Path -Path $testDest -ChildPath 'nested/secret.txt') | Should-BeFalsy
+            Test-Path (Join-Path -Path (Join-Path -Path $testDest -ChildPath 'nested') -ChildPath 'keep.md') | Should-BeTruthy
+            Test-Path (Join-Path -Path (Join-Path -Path $testDest -ChildPath 'nested') -ChildPath 'secret.txt') | Should-BeFalsy
         }
 
         It 'Should support wildcard file exclusions' {
@@ -476,8 +476,8 @@ Describe 'Copy-Directory' {
             $result.TotalFiles | Should-Be 2
             Test-Path (Join-Path -Path $testDest -ChildPath 'keep.txt') | Should-BeTruthy
             Test-Path (Join-Path -Path $testDest -ChildPath 'debug.log') | Should-BeFalsy
-            Test-Path (Join-Path -Path $testDest -ChildPath 'nested/trace.log') | Should-BeFalsy
-            Test-Path (Join-Path -Path $testDest -ChildPath 'nested/data.json') | Should-BeTruthy
+            Test-Path (Join-Path -Path (Join-Path -Path $testDest -ChildPath 'nested') -ChildPath 'trace.log') | Should-BeFalsy
+            Test-Path (Join-Path -Path (Join-Path -Path $testDest -ChildPath 'nested') -ChildPath 'data.json') | Should-BeTruthy
         }
 
         It 'Should perform case-insensitive file exclusion' {

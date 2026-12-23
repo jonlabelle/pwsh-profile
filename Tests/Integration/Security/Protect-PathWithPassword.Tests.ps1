@@ -335,7 +335,7 @@ Describe 'Protect-PathWithPassword and Unprotect-PathWithPassword Integration Te
             else
             {
                 # Check if the bash script and OpenSSL with KDF support are available
-                $BashScriptPath = Join-Path -Path $PSScriptRoot -ChildPath 'scripts/pwsh-encrypt-compat.sh'
+                $BashScriptPath = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'scripts') -ChildPath 'pwsh-encrypt-compat.sh'
                 $script:BashScriptAvailable = (Test-Path $BashScriptPath) -and
                 ($null -ne (Get-Command bash -ErrorAction SilentlyContinue)) -and
                 ($null -ne (Get-Command openssl -ErrorAction SilentlyContinue))
@@ -379,7 +379,7 @@ Describe 'Protect-PathWithPassword and Unprotect-PathWithPassword Integration Te
 
             $encryptedFile = $testFile + '.enc'
             $testPassword = 'BashTest_Password_2025!'
-            $BashScriptPath = Join-Path -Path $PSScriptRoot -ChildPath 'scripts/pwsh-encrypt-compat.sh'
+            $BashScriptPath = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'scripts') -ChildPath 'pwsh-encrypt-compat.sh'
 
             # Encrypt with bash script
             $bashOutput = & bash $BashScriptPath encrypt -i $testFile -o $encryptedFile -p $testPassword 2>&1 | Out-String
@@ -412,13 +412,13 @@ Describe 'Protect-PathWithPassword and Unprotect-PathWithPassword Integration Te
             $TestFile = Join-Path -Path $script:TestDir -ChildPath 'test_roundtrip.txt'
             Set-Content -Path $TestFile -Value 'Testing PowerShell -> bash decryption'
 
-            $BashScriptPath = Join-Path -Path $PSScriptRoot -ChildPath 'scripts/pwsh-encrypt-compat.sh'
+            $BashScriptPath = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'scripts') -ChildPath 'pwsh-encrypt-compat.sh'
             $testFile = Join-Path -Path $script:TestDir -ChildPath 'pwsh_encrypted.txt'
             $originalContent = 'Encrypted by PowerShell, decrypted by bash'
             $originalContent | Out-File -FilePath $testFile -Encoding UTF8 -NoNewline
 
             $testPassword = 'PwshTest_Password_2025!'
-            $BashScriptPath = Join-Path -Path $PSScriptRoot -ChildPath 'scripts/pwsh-encrypt-compat.sh'
+            $BashScriptPath = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'scripts') -ChildPath 'pwsh-encrypt-compat.sh'
 
             # Encrypt with PowerShell
             $pwPassword = ConvertTo-SecureString $testPassword -AsPlainText -Force
@@ -458,7 +458,7 @@ Describe 'Protect-PathWithPassword and Unprotect-PathWithPassword Integration Te
 
             $encryptedFile = $testFile + '.enc'
             $testPassword = 'Binary_Password_2025!'
-            $BashScriptPath = Join-Path -Path $PSScriptRoot -ChildPath 'scripts/pwsh-encrypt-compat.sh'
+            $BashScriptPath = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'scripts') -ChildPath 'pwsh-encrypt-compat.sh'
 
             # Encrypt with bash
             $bashOutput = & bash $BashScriptPath encrypt -i $testFile -o $encryptedFile -p $testPassword 2>&1 | Out-String

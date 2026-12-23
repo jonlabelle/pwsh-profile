@@ -107,9 +107,11 @@ jobs:
         shell: pwsh
         run: |
           $modulePath = if ($IsWindows) {
-            Join-Path -Path ([System.Environment]::GetFolderPath('MyDocuments')) -ChildPath 'PowerShell\Modules'
+            $documents = [System.Environment]::GetFolderPath('MyDocuments')
+            Join-Path -Path (Join-Path -Path $documents -ChildPath 'PowerShell') -ChildPath 'Modules'
           } else {
-            Join-Path -Path $HOME -ChildPath '.local/share/powershell/Modules'
+            $localShare = Join-Path -Path (Join-Path -Path $HOME -ChildPath '.local') -ChildPath 'share'
+            Join-Path -Path (Join-Path -Path $localShare -ChildPath 'powershell') -ChildPath 'Modules'
           }
           "path=$modulePath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
@@ -181,7 +183,8 @@ jobs:
         id: psmodpath
         shell: powershell
         run: |
-          $modulePath = Join-Path -Path ([System.Environment]::GetFolderPath('MyDocuments')) -ChildPath 'WindowsPowerShell\Modules'
+          $documents = [System.Environment]::GetFolderPath('MyDocuments')
+          $modulePath = Join-Path -Path (Join-Path -Path $documents -ChildPath 'WindowsPowerShell') -ChildPath 'Modules'
           "path=$modulePath" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
 
       - name: Cache PowerShell modules

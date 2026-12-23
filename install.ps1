@@ -63,7 +63,7 @@
         Downloads and runs the default installer for PowerShell Desktop.
 
     .EXAMPLE
-        PS > $installScript = Join-Path ([System.IO.Path]::GetTempPath()) 'pwsh-profile-install.ps1'
+        PS > $installScript = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath 'pwsh-profile-install.ps1'
         PS > irm 'https://raw.githubusercontent.com/jonlabelle/pwsh-profile/main/install.ps1' -OutFile $installScript
         PS > pwsh -NoProfile -ExecutionPolicy Bypass -File $installScript -FullCloneHistory -SkipBackup -Verbose
 
@@ -1011,7 +1011,7 @@ function Invoke-ZipDownload
     # https://github.com/user/repo.git -> https://github.com/user/repo/archive/refs/heads/main.zip
     $zipUrl = $Repository -replace '\.git$', '' -replace '$', '/archive/refs/heads/main.zip'
 
-    $tempZip = Join-Path ([System.IO.Path]::GetTempPath()) "pwsh-profile-$([guid]::NewGuid().ToString('N')).zip"
+    $tempZip = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath "pwsh-profile-$([guid]::NewGuid().ToString('N')).zip"
 
     try
     {
@@ -1030,7 +1030,7 @@ function Invoke-ZipDownload
         Write-Host ''
         Write-Host 'Extracting repository archive ...' -ForegroundColor Cyan
         Write-Verbose 'Extracting to temporary location'
-        $tempExtract = Join-Path ([System.IO.Path]::GetTempPath()) "pwsh-profile-extract-$([guid]::NewGuid().ToString('N'))"
+        $tempExtract = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath "pwsh-profile-extract-$([guid]::NewGuid().ToString('N'))"
         try
         {
             Expand-Archive -Path $tempZip -DestinationPath $tempExtract -Force
