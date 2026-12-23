@@ -172,6 +172,31 @@ Describe 'Show-PlatformPackageManager' {
         } -Times 1
     }
 
+    It 'highlights a numbered workflow before opening it with <NumberKey> and on return' -ForEach @(
+        @{ NumberKey = [ConsoleKey]::D3 }
+        @{ NumberKey = [ConsoleKey]::NumPad3 }
+    ) {
+        $script:RenderedMenu = [System.Text.StringBuilder]::new()
+        Mock -CommandName Write-Host -MockWith {
+            [void]$script:RenderedMenu.Append(($Object -join ''))
+            if (-not $NoNewline) { [void]$script:RenderedMenu.AppendLine() }
+        }
+        Mock -CommandName Show-InstalledPlatformPackage -MockWith {
+            [void]$script:RenderedMenu.AppendLine('Opened installed package browser')
+        }
+        $keyReader = & $script:NewKeyReader @(
+            [ConsoleKeyInfo]::new('3', $NumberKey, $false, $false, $false)
+            [ConsoleKeyInfo]::new('q', [ConsoleKey]::Q, $false, $false, $false)
+        )
+
+        Show-PlatformPackageManager -PackageManager brew -KeyReader $keyReader
+
+        $menuText = $script:RenderedMenu.ToString() -replace "$([Char]27)\[[0-9;]*m", ''
+        $chevron = [Char]0x203A
+        $menuText | Should-MatchString "(?s)$chevron +\[1\].*$chevron +\[3\].*Opened installed package browser.*$chevron +\[3\]"
+        Should-Invoke -CommandName Show-InstalledPlatformPackage -Times 1 -Exactly
+    }
+
     It 'shows keyboard help from the manager menu' {
         $promptReader = & $script:NewPromptReader @()
         $keyReader = & $script:NewKeyReader @(

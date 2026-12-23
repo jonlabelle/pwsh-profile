@@ -2055,6 +2055,9 @@
             {
                 param(
                     [Parameter()]
+                    [String]$InitialChoice = '1',
+
+                    [Parameter()]
                     [String]$Notification = '',
 
                     [Parameter()]
@@ -2062,11 +2065,16 @@
                 )
 
                 $options = @(Get-PlatformPackageManagerMenuOptions)
+                $menuParameters = @{
+                    Options = $options
+                    Notification = $Notification
+                    NotificationColor = $NotificationColor
+                }
                 if ($PromptReader -and -not $KeyReader)
                 {
                     while ($true)
                     {
-                        Write-PlatformPackageManagerMenu -Options $options -Notification $Notification -NotificationColor $NotificationColor
+                        Write-PlatformPackageManagerMenu @menuParameters
                         $promptChoice = (Read-PlatformPackageManagerInput -Prompt 'Select an action (? for help)').Trim()
                         if ($promptChoice -eq '?')
                         {
@@ -2078,15 +2086,17 @@
                     }
                 }
 
-                $selectedIndex = 0
+                $choices = $options.Choice
+                $selectedIndex = [Math]::Max(0, [Array]::IndexOf($choices, $InitialChoice))
                 $menuRenderState = @{
                     UseInPlaceRedraw = -not $KeyReader -and -not [Console]::IsOutputRedirected
                     Width = -1
                     Height = -1
                 }
+                $menuParameters.RenderState = $menuRenderState
                 while ($true)
                 {
-                    Write-PlatformPackageManagerMenu -Options $options -SelectedIndex $selectedIndex -Notification $Notification -NotificationColor $NotificationColor -RenderState $menuRenderState
+                    Write-PlatformPackageManagerMenu @menuParameters -SelectedIndex $selectedIndex
                     $key = Read-PlatformPackageManagerKey
                     if (Test-PlatformPackageManagerCancelKey -KeyInfo $key)
                     {
@@ -2134,7 +2144,7 @@
                         }
                         'Enter'
                         {
-                            return $options[$selectedIndex].Choice
+                            return $choices[$selectedIndex]
                         }
                         default
                         {
@@ -2144,10 +2154,14 @@
                                 continue
                             }
 
-                            $matchingOption = @($options | Where-Object { $_.Choice -eq $keyChar.ToUpperInvariant() } | Select-Object -First 1)
-                            if ($matchingOption.Count -gt 0)
+                            $matchingIndex = [Array]::IndexOf($choices, $keyChar.ToUpperInvariant())
+                            if ($matchingIndex -ge 0)
                             {
-                                return $matchingOption[0].Choice
+                                if ($matchingIndex -ne $selectedIndex)
+                                {
+                                    Write-PlatformPackageManagerMenu @menuParameters -SelectedIndex $matchingIndex
+                                }
+                                return $choices[$matchingIndex]
                             }
 
                             switch ($keyChar.ToLowerInvariant())
@@ -2191,12 +2205,13 @@
         process
         {
             Assert-PlatformPackageManagerParameterSupport -ManagerName (Get-PlatformPackageManagerDetectedName)
+            $lastChoice = '1'
             $notification = ''
             $notificationColor = 'DarkYellow'
 
             while ($true)
             {
-                $choice = Read-PlatformPackageManagerMenuChoice -Notification $notification -NotificationColor $notificationColor
+                $choice = Read-PlatformPackageManagerMenuChoice -InitialChoice $lastChoice -Notification $notification -NotificationColor $notificationColor
                 $notification = ''
                 $notificationColor = 'DarkYellow'
 
@@ -2210,6 +2225,7 @@
                     continue
                 }
 
+                $lastChoice = $choice
                 $actionResult = Invoke-PlatformPackageManagerAction -Choice $choice
                 if ($null -eq $actionResult)
                 {
