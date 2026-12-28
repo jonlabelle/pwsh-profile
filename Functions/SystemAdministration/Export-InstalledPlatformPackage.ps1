@@ -359,12 +359,13 @@ function Export-InstalledPlatformPackage
 
             if (-not [String]::IsNullOrWhiteSpace($Direction))
             {
-                Write-PackageThemeText "Resolving: $Direction" -ForegroundColor White
+                Write-PackageThemeText "Resolving: $Direction" -ForegroundColor DarkGray
             }
 
             if (-not [String]::IsNullOrWhiteSpace($ExportPath))
             {
-                Write-PackageThemeText "File: $ExportPath" -ForegroundColor DarkGray
+                Write-PackageThemeText 'File: ' -NoNewline -ForegroundColor DarkGray
+                Write-PackageThemeText $ExportPath
             }
 
             Write-PackageThemeText ''

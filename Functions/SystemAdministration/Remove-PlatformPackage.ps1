@@ -2999,12 +2999,12 @@ function Remove-PlatformPackage
 
                         $headerLines = @(
                             (Format-PickerFrameLine -Text "PACKAGE RELATIONSHIPS / $($allPackages[0].PackageManagerDisplayName.ToUpperInvariant())" -ForegroundColor Cyan)
-                            (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedCount -FilterText ($dependencyFilterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor White)
+                            (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedCount -FilterText ($dependencyFilterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor DarkGray)
                         )
                         $relationshipLines = @(
                             ''
                             (Format-PickerFrameLine -Text "$([char]0x25C9) RELATIONSHIPS" -ForegroundColor Cyan)
-                            (Format-PickerFrameLine -Text "Dependencies [$($dependencyDirections -join ' + ')]" -ForegroundColor White)
+                            (Format-PickerFrameLine -Text "Dependencies [$($dependencyDirections -join ' + ')]" -ForegroundColor DarkGray)
                         )
 
                         foreach ($dependencySection in $dependencyPanelSections)
@@ -3023,7 +3023,7 @@ function Remove-PlatformPackage
                             $relationshipLines += ''
                             if ($dependencyDirections.Count -gt 1)
                             {
-                                $relationshipLines += Format-PickerFrameLine -Text "Dependencies [$($dependencySection.Direction)]" -ForegroundColor White
+                                $relationshipLines += Format-PickerFrameLine -Text "Dependencies [$($dependencySection.Direction)]" -ForegroundColor DarkGray
                             }
 
                             if (-not [String]::IsNullOrWhiteSpace($dependencySection.Error))
@@ -3071,8 +3071,8 @@ function Remove-PlatformPackage
                         }
                         $headerLines = @(
                             (Format-PickerFrameLine -Text "PACKAGE REMOVAL / $($allPackages[0].PackageManagerDisplayName.ToUpperInvariant())" -ForegroundColor Cyan)
-                            (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedCount -FilterText ($filterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor White)
-                            (Format-PickerFrameLine -Text (GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count) -ForegroundColor Cyan)
+                            (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedCount -FilterText ($filterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor DarkGray)
+                            (GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count -AsFrameLine)
                         )
                         $bodyLines = @()
                         if ($visiblePackages.Count -eq 0)

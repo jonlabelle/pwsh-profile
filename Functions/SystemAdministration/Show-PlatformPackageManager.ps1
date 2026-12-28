@@ -179,7 +179,6 @@
             $text = if ($null -eq $Object) { '' } else { [String]$Object }
             $color = switch ([String]$ForegroundColor)
             {
-                'White' { $packageThemeEscape + '[97m'; break }
                 { $_ -in 'Green', 'DarkGreen', 'Cyan', 'DarkCyan' } { $packageThemeAccent; break }
                 { $_ -in 'Gray', 'DarkGray' } { $packageThemeMuted; break }
                 { $_ -in 'Yellow', 'DarkYellow' } { $packageThemeWarning; break }
@@ -833,7 +832,7 @@
 
             while ($true)
             {
-                Write-PackageThemeText 'Export format:' -ForegroundColor White
+                Write-PackageThemeText 'Export format:' -ForegroundColor Cyan
                 Write-PackageThemeText '  1. JSON' -ForegroundColor White
                 Write-PackageThemeText '  2. CSV' -ForegroundColor White
                 Write-PackageThemeText '  ?. Help' -ForegroundColor DarkGray
@@ -866,7 +865,7 @@
 
             while ($true)
             {
-                Write-PackageThemeText 'Dependency export:' -ForegroundColor White
+                Write-PackageThemeText 'Dependency export:' -ForegroundColor Cyan
                 Write-PackageThemeText '  1. Packages only' -ForegroundColor White
                 Write-PackageThemeText '  2. Direct dependencies' -ForegroundColor White
                 if ($supportsBoth)
@@ -947,7 +946,7 @@
 
             while ($true)
             {
-                Write-PackageThemeText 'Dependency direction:' -ForegroundColor White
+                Write-PackageThemeText 'Dependency direction:' -ForegroundColor Cyan
                 Write-PackageThemeText '  1. Depends on' -ForegroundColor White
                 Write-PackageThemeText '  2. Required by' -ForegroundColor White
                 Write-PackageThemeText '  3. Both' -ForegroundColor White
@@ -1015,7 +1014,7 @@
             }
         }
 
-        function Get-PlatformPackageManagerStatusText
+        function Get-PlatformPackageManagerStatus
         {
             $flags = @()
             if ($NoSudo)
@@ -1062,13 +1061,10 @@
                 $PackageManager
             }
 
-            $statusText = "Manager: $managerText  $packageThemeBullet  Top: $Top"
-            if ($flags.Count -gt 0)
-            {
-                $statusText += "  $packageThemeBullet  Flags: $($flags -join ', ')"
+            return [PSCustomObject]@{
+                Manager = $managerText
+                Flags = ($flags -join ', ')
             }
-
-            return $statusText
         }
 
         function Test-PlatformPackageManagerCommandAvailable
@@ -1190,16 +1186,19 @@
             }
 
             Write-PlatformPackageManagerPanelLine
-            $statusParts = (Get-PlatformPackageManagerStatusText) -split [Regex]::Escape("  $packageThemeBullet  Flags: "), 2
+            $status = Get-PlatformPackageManagerStatus
             Write-PlatformPackageManagerPanelLine -Segment @(
                 [PSCustomObject]@{ Text = "$packageThemeStatus READY  "; Color = 'Cyan' }
-                [PSCustomObject]@{ Text = $statusParts[0]; Color = 'DarkGray' }
+                [PSCustomObject]@{ Text = 'Manager: '; Color = 'DarkGray' }
+                $status.Manager
+                [PSCustomObject]@{ Text = "  $packageThemeBullet  Top: "; Color = 'DarkGray' }
+                [String]$Top
             )
-            if ($statusParts.Count -gt 1)
+            if ($status.Flags)
             {
                 Write-PlatformPackageManagerPanelLine -Segment @(
                     [PSCustomObject]@{ Text = "$packageThemeBullet OPTIONS  "; Color = 'Cyan' }
-                    [PSCustomObject]@{ Text = "Flags: $($statusParts[1])"; Color = 'DarkGray' }
+                    [PSCustomObject]@{ Text = "Flags: $($status.Flags)"; Color = 'DarkGray' }
                 )
             }
             Write-PlatformPackageManagerPanelBorder -Position Bottom
@@ -1994,7 +1993,7 @@
 
                     $marker = if ($i -eq $SelectedIndex) { $packageThemeCursor } else { ' ' }
                     $accentColor = if ($i -eq $SelectedIndex) { 'Cyan' } else { 'DarkGray' }
-                    $workflowColor = if ($i -eq $SelectedIndex) { 'Cyan' } else { 'White' }
+                    $workflowColor = if ($i -eq $SelectedIndex) { 'Cyan' } else { $null }
                     Write-PlatformPackageManagerPanelLine -Segment @(
                         [PSCustomObject]@{ Text = ('{0,-2} ' -f $marker); Color = $accentColor }
                         [PSCustomObject]@{ Text = ('{0,-4} ' -f "[$($Options[$i].Choice)]"); Color = $accentColor }

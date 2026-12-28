@@ -9,9 +9,8 @@ function ConvertToPlatformPackagePickerLayout
         body, and optional controls footer. Header and footer lines are placed inside
         borders, while body lines remain plain. Text is wrapped to fit the frame; when
         requested, the frame width expands to accommodate the supplied lines. Optional
-        line segments preserve per-fragment foreground colors for rows that fit without
-        wrapping. The result contains line objects rather than writing anything to the
-        console.
+        line segments preserve per-fragment foreground colors when text wraps. The result
+        contains line objects rather than writing anything to the console.
 
         Each input line can be a string or an object with a Text property. An optional
         ForegroundColor property is carried through to the corresponding output line.
@@ -193,21 +192,40 @@ function ConvertToPlatformPackagePickerLayout
             }
 
             $segmentProperty = if ($null -ne $line) { $line.PSObject.Properties['Segments'] } else { $null }
-            $segments = if ($null -ne $segmentProperty) { @($segmentProperty.Value) } else { @() }
-            if ($segments.Count -gt 0 -and $text.Length -le $Width)
+            $segments = @(if ($null -ne $segmentProperty -and $null -ne $segmentProperty.Value) { $segmentProperty.Value })
+            if ($text.Length -le $Width)
             {
                 Add-OutputLine -Kind $Kind -Text $text -ForegroundColor $color -Segments $segments
                 continue
             }
 
-            $remaining = $text
-            while ($remaining.Length -gt $Width)
+            for ($offset = 0; $offset -lt $text.Length; $offset += $Width)
             {
-                Add-OutputLine -Kind $Kind -Text $remaining.Substring(0, $Width) -ForegroundColor $color
-                $remaining = $remaining.Substring($Width)
-            }
+                $lineLength = [Math]::Min($Width, $text.Length - $offset)
+                $lineEnd = $offset + $lineLength
+                $segmentStart = 0
+                $lineSegments = @(foreach ($segment in $segments)
+                    {
+                        $segmentEnd = $segmentStart + $segment.Text.Length
+                        $partStart = [Math]::Max($offset, $segmentStart)
+                        $partEnd = [Math]::Min($lineEnd, $segmentEnd)
+                        if ($partStart -lt $partEnd)
+                        {
+                            [PSCustomObject]@{
+                                Text = $segment.Text.Substring($partStart - $segmentStart, $partEnd - $partStart)
+                                ForegroundColor = $segment.ForegroundColor
+                            }
+                        }
 
-            Add-OutputLine -Kind $Kind -Text $remaining -ForegroundColor $color
+                        $segmentStart = $segmentEnd
+                        if ($segmentStart -ge $lineEnd)
+                        {
+                            break
+                        }
+                    })
+
+                Add-OutputLine -Kind $Kind -Text $text.Substring($offset, $lineLength) -ForegroundColor $color -Segments $lineSegments
+            }
         }
     }
 

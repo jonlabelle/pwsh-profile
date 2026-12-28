@@ -260,7 +260,6 @@ function Show-InstalledPlatformPackage
             $text = if ($null -eq $Object) { '' } else { [String]$Object }
             $color = switch ([String]$ForegroundColor)
             {
-                'White' { $packageThemeEscape + '[97m'; break }
                 { $_ -in 'Green', 'DarkGreen', 'Cyan', 'DarkCyan' } { $packageThemeAccent; break }
                 { $_ -in 'Gray', 'DarkGray' } { $packageThemeMuted; break }
                 { $_ -in 'Yellow', 'DarkYellow' } { $packageThemeWarning; break }
@@ -275,6 +274,17 @@ function Show-InstalledPlatformPackage
             }
 
             Write-Host -Object @($color, $text, $packageThemeReset) -Separator '' -NoNewline:$NoNewline.IsPresent
+        }
+
+        function Write-PackageThemeField
+        {
+            param(
+                [String]$Label,
+                [String]$Value
+            )
+
+            Write-PackageThemeText "${Label}: " -NoNewline -ForegroundColor DarkGray
+            Write-PackageThemeText $Value
         }
 
         function Get-DependencyPathIfNeeded
@@ -1881,9 +1891,9 @@ function Show-InstalledPlatformPackage
                         Clear-Host
                         Write-PackageThemeText "$Action package" -ForegroundColor Cyan
                         Write-PackageThemeText ''
-                        Write-PackageThemeText "Package: $($Package.Name)" -ForegroundColor White
-                        Write-PackageThemeText "Id: $($Package.Id)" -ForegroundColor White
-                        Write-PackageThemeText "Source: $($Package.Source)" -ForegroundColor White
+                        Write-PackageThemeField -Label 'Package' -Value $Package.Name
+                        Write-PackageThemeText "Id: $($Package.Id)" -ForegroundColor DarkGray
+                        Write-PackageThemeText "Source: $($Package.Source)" -ForegroundColor DarkGray
                         Write-PackageThemeText ''
                         Write-PackageThemeText "Press Y to $($Action.ToLowerInvariant()) this package, or N to cancel." -ForegroundColor DarkGray
 
@@ -1940,10 +1950,10 @@ function Show-InstalledPlatformPackage
                         Clear-Host
                         Write-PackageThemeText 'Export packages' -ForegroundColor Cyan
                         Write-PackageThemeText ''
-                        Write-PackageThemeText "Scope: $ScopeDescription" -ForegroundColor White
+                        Write-PackageThemeField -Label 'Scope' -Value $ScopeDescription
                         Write-PackageThemeText 'Formats: .json and .csv are supported. The format is inferred from the file extension.' -ForegroundColor DarkGray
                         Write-PackageThemeText ''
-                        Write-PackageThemeText "File: $workingPath" -ForegroundColor White
+                        Write-PackageThemeField -Label 'File' -Value $workingPath
                         if (-not [String]::IsNullOrWhiteSpace($validationMessage))
                         {
                             Write-PackageThemeText $validationMessage -ForegroundColor DarkYellow
@@ -2042,7 +2052,7 @@ function Show-InstalledPlatformPackage
                         Clear-Host
                         Write-PackageThemeText 'Choose export format' -ForegroundColor Cyan
                         Write-PackageThemeText ''
-                        Write-PackageThemeText "File: $Path" -ForegroundColor White
+                        Write-PackageThemeField -Label 'File' -Value $Path
                         Write-PackageThemeText 'The file extension does not identify a supported format.' -ForegroundColor DarkYellow
                         Write-PackageThemeText ''
                         Write-PackageThemeText 'J: JSON  C: CSV  Esc/Ctrl+C: cancel' -ForegroundColor DarkGray
@@ -2093,8 +2103,8 @@ function Show-InstalledPlatformPackage
                         Clear-Host
                         Write-PackageThemeText 'Export packages' -ForegroundColor Cyan
                         Write-PackageThemeText ''
-                        Write-PackageThemeText "Scope: $ScopeDescription" -ForegroundColor White
-                        Write-PackageThemeText "Format: $Format" -ForegroundColor White
+                        Write-PackageThemeField -Label 'Scope' -Value $ScopeDescription
+                        Write-PackageThemeField -Label 'Format' -Value $Format
                         Write-PackageThemeText ''
                         Write-PackageThemeText 'Include dependency relationships in the export?' -ForegroundColor White
                         Write-PackageThemeText 'Dependency lookup can be slow for large exports.' -ForegroundColor DarkYellow
@@ -2238,8 +2248,8 @@ function Show-InstalledPlatformPackage
                 {
                     Clear-Host
                     Write-PackageThemeText 'Exporting installed packages...' -ForegroundColor Cyan
-                    Write-PackageThemeText "Scope: $($exportTarget.ScopeDescription)" -ForegroundColor White
-                    Write-PackageThemeText "File: $exportPath" -ForegroundColor White
+                    Write-PackageThemeField -Label 'Scope' -Value $exportTarget.ScopeDescription
+                    Write-PackageThemeField -Label 'File' -Value $exportPath
                     if ($dependencyChoice.Include)
                     {
                         Write-PackageThemeText 'Resolving dependencies...' -ForegroundColor DarkGray
@@ -2518,12 +2528,12 @@ function Show-InstalledPlatformPackage
 
                         $headerLines = @(
                             (Format-PickerFrameLine -Text "PACKAGE RELATIONSHIPS / $($packageManagerDisplayName.ToUpperInvariant())" -ForegroundColor Cyan)
-                            (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount (-1) -FilterText ($dependencyFilterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor White)
+                            (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount (-1) -FilterText ($dependencyFilterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor DarkGray)
                         )
                         $relationshipLines = @(
                             ''
                             (Format-PickerFrameLine -Text "$([char]0x25C9) RELATIONSHIPS" -ForegroundColor Cyan)
-                            (Format-PickerFrameLine -Text "Dependencies [$($dependencyDirections -join ' + ')]" -ForegroundColor White)
+                            (Format-PickerFrameLine -Text "Dependencies [$($dependencyDirections -join ' + ')]" -ForegroundColor DarkGray)
                         )
 
                         foreach ($dependencySection in $dependencyPanelSections)
@@ -2542,7 +2552,7 @@ function Show-InstalledPlatformPackage
                             $relationshipLines += ''
                             if ($dependencyDirections.Count -gt 1)
                             {
-                                $relationshipLines += Format-PickerFrameLine -Text "Dependencies [$($dependencySection.Direction)]" -ForegroundColor White
+                                $relationshipLines += Format-PickerFrameLine -Text "Dependencies [$($dependencySection.Direction)]" -ForegroundColor DarkGray
                             }
 
                             if (-not [String]::IsNullOrWhiteSpace($dependencySection.Error))
@@ -2591,10 +2601,10 @@ function Show-InstalledPlatformPackage
                         }
 
                         $selectedSummary = if ($EnableSelection) { $selectedCount } else { -1 }
-                        $headerLines += Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedSummary -FilterText ($filterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor White
+                        $headerLines += Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedSummary -FilterText ($filterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor DarkGray
                         if ($EnableSelection)
                         {
-                            $headerLines += Format-PickerFrameLine -Text (GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count) -ForegroundColor Cyan
+                            $headerLines += GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count -AsFrameLine
                         }
 
                         if ($visiblePackages.Count -eq 0)

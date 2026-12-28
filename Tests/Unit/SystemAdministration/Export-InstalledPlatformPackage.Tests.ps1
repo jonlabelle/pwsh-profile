@@ -240,7 +240,7 @@ Describe 'Export-InstalledPlatformPackage' {
         $codes | Should-ContainCollection "$escapeCharacter[38;5;244m"
         $codes | Should-ContainCollection "$escapeCharacter[0m"
         $plainOutput | Should-ContainCollection 'Exporting installed packages...'
-        $plainOutput | Should-ContainCollection "File: $exportPath"
+        ($plainOutput -join '') | Should-MatchString ([Regex]::Escape("File: $exportPath"))
         $plainOutput | Should-ContainCollection '[Ctrl+C]'
     }
 

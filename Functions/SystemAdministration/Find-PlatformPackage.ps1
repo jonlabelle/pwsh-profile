@@ -2688,12 +2688,12 @@ function Find-PlatformPackage
                     $selectedSummary = if ($EnableSelection) { $selectedCount } else { -1 }
                     $headerLines = @(
                         (Format-PickerFrameLine -Text "PACKAGE SEARCH / $($allPackages[0].PackageManagerDisplayName.ToUpperInvariant())" -ForegroundColor Cyan)
-                        (Format-PickerFrameLine -Text ('Registry query: {0}' -f $QueryText) -ForegroundColor DarkGray)
-                        (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedSummary -FilterText $sourceSummary) -ForegroundColor White)
+                        (GetPlatformPackagePickerFieldLine -Label 'Registry query' -Value $QueryText)
+                        (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedSummary -FilterText $sourceSummary) -ForegroundColor DarkGray)
                     )
                     if ($EnableSelection)
                     {
-                        $headerLines += Format-PickerFrameLine -Text (GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count) -ForegroundColor Cyan
+                        $headerLines += GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count -AsFrameLine
                     }
                     $bodyLines = @()
 

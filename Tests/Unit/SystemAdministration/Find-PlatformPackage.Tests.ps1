@@ -341,7 +341,8 @@ Describe 'Find-PlatformPackage' {
             $result.Count | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*CONTROLS*' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Registry query: git' } -Times 1
+            $pickerText = (($script:HostOutput | ForEach-Object { $_ -join '' }) -join '') -replace "$([Char]27)\[[0-9;]*m", ''
+            $pickerText | Should-MatchString 'Registry query: git'
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Show homebrew/cask' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "1-3 of 3 visible  $([char]0x00B7)  3 total  $([char]0x00B7)  0 selected  $([char]0x00B7)  source: All" } -Times 1
@@ -379,7 +380,8 @@ Describe 'Find-PlatformPackage' {
             $result.Count | Should-Be 0
             @($script:Invocations | Where-Object { $_.Key -eq 'brew search --formulae git' }).Count | Should-Be 1
             @($script:Invocations | Where-Object { $_.Key -eq 'brew search --casks code' }).Count | Should-Be 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Registry query: code' } -Times 1
+            $pickerText = (($script:HostOutput | ForEach-Object { $_ -join '' }) -join '') -replace "$([Char]27)\[[0-9;]*m", ''
+            $pickerText | Should-MatchString 'Registry query: code'
         }
 
         It 'shows keyboard help from the search result picker' {

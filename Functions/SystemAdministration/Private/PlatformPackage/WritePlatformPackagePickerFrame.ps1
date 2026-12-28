@@ -217,6 +217,23 @@ function WritePlatformPackagePickerFrame
     }
 }
 
+function GetPlatformPackagePickerFieldLine
+{
+    param(
+        [String]$Label,
+        [String]$Value
+    )
+
+    $labelText = "${Label}: "
+    return [PSCustomObject]@{
+        Text = $labelText + $Value
+        Segments = @(
+            [PSCustomObject]@{ Text = $labelText; ForegroundColor = 'DarkGray' }
+            [PSCustomObject]@{ Text = $Value; ForegroundColor = $null }
+        )
+    }
+}
+
 function WritePlatformPackagePickerFilter
 {
     <#

@@ -1935,10 +1935,10 @@ function Install-PlatformPackage
                     $sourceSummary = if ($hasSourceFilter) { "source: $($availableSources[$sourceFilterIndex])" } else { '' }
                     $headerLines = @(
                         (Format-PickerFrameLine -Text "PACKAGE INSTALL / $($allPackages[0].PackageManagerDisplayName.ToUpperInvariant())" -ForegroundColor Cyan)
-                        (Format-PickerFrameLine -Text "Registry query: $QueryText" -ForegroundColor DarkGray)
-                        (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedCount -FilterText $sourceSummary) -ForegroundColor White)
+                        (GetPlatformPackagePickerFieldLine -Label 'Registry query' -Value $QueryText)
+                        (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedCount -FilterText $sourceSummary) -ForegroundColor DarkGray)
                     )
-                    $headerLines += Format-PickerFrameLine -Text (GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count) -ForegroundColor Cyan
+                    $headerLines += GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count -AsFrameLine
                     $bodyLines = @()
                     if ($visiblePackages.Count -eq 0)
                     {

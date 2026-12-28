@@ -2787,9 +2787,9 @@ function Upgrade-PlatformPackage
                     }
                     $headerLines = @(
                         (Format-PickerFrameLine -Text "PACKAGE UPGRADES / $($allPackages[0].PackageManagerDisplayName.ToUpperInvariant())" -ForegroundColor Cyan)
-                        (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedCount -FilterText ($filterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor White)
+                        (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedCount -FilterText ($filterSummary -join "  $([char]0x00B7)  ")) -ForegroundColor DarkGray)
                     )
-                    $headerLines += Format-PickerFrameLine -Text (GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count) -ForegroundColor Cyan
+                    $headerLines += GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count -AsFrameLine
                     $bodyLines = @()
                     if ($visiblePackages.Count -eq 0)
                     {
