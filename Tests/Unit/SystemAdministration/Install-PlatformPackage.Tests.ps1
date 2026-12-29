@@ -549,9 +549,13 @@ Describe 'Install-PlatformPackage' {
             (($tableLines | ForEach-Object { $_.Length } | Measure-Object -Maximum).Maximum) | Should-BeLessThanOrEqual (Get-TestPickerLineLimit)
         }
 
-        It 'returns a no-selection summary when the picker is cancelled' {
+        It 'reports truncation only when the search is capped (-Top <Limit>)' -ForEach @(
+            @{ Limit = 1; ExpectedCount = 1; ExpectedNotice = 'Showing 1 of 2 matches' }
+            @{ Limit = 2; ExpectedCount = 2; ExpectedNotice = '' }
+            @{ Limit = 0; ExpectedCount = 2; ExpectedNotice = '' }
+        ) {
             $runner = & $script:NewPackageCommandRunner @{
-                'brew search --formulae git' = Get-TestCommandResponse -Output @('git')
+                'brew search --formulae git' = Get-TestCommandResponse -Output @('git-town', 'git-lfs', 'git')
                 'brew search --casks git' = Get-TestCommandResponse -Output @()
             }
 
@@ -559,12 +563,15 @@ Describe 'Install-PlatformPackage' {
                 [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
             }
 
-            $result = Install-PlatformPackage -PackageManager brew -Query git -CommandRunner $runner -KeyReader $keyReader -Confirm:$false
+            $result = Install-PlatformPackage -PackageManager brew -Query git -ExcludePackage 'git-lfs' -Top $Limit -PickerPageSize 1 -CommandRunner $runner -KeyReader $keyReader -Confirm:$false
 
+            $result.TotalMatched | Should-Be $ExpectedCount
             $result.Selected | Should-Be 0
-            $result.NotSelected | Should-Be 1
+            $result.NotSelected | Should-Be $ExpectedCount
             $result.Installed | Should-Be 0
-            @($script:Invocations | Where-Object { $_.Key -eq 'brew install git' }).Count | Should-Be 0
+            @($script:Invocations | Where-Object { $_.Key -like 'brew install *' }).Count | Should-Be 0
+            $pickerText = ($script:HostOutput | ForEach-Object { $_ -join '' }) -join "`n"
+            [Regex]::Match($pickerText, 'Showing \d+ of \d+ matches').Value | Should-Be $ExpectedNotice
         }
     }
 

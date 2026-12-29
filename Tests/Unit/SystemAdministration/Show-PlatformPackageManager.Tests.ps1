@@ -194,6 +194,7 @@ Describe 'Show-PlatformPackageManager' {
         $menuText = $script:RenderedMenu.ToString() -replace "$([Char]27)\[[0-9;]*m", ''
         $chevron = [Char]0x203A
         $menuText | Should-MatchString "(?s)$chevron +\[1\].*$chevron +\[3\].*Opened installed package browser.*$chevron +\[3\]"
+        $menuText | Should-NotMatchString '\bTop:'
         Should-Invoke -CommandName Show-InstalledPlatformPackage -Times 1 -Exactly
     }
 

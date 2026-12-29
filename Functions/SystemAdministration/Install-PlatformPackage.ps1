@@ -1083,6 +1083,9 @@ function Install-PlatformPackage
                 [Parameter()]
                 [PSCustomObject[]]$AvailablePackages = @(),
 
+                [Parameter(Mandatory)]
+                [Int32]$SearchMatchCount,
+
                 [Parameter()]
                 [ScriptBlock]$KeyReader,
 
@@ -1936,6 +1939,10 @@ function Install-PlatformPackage
                     $headerLines = @(
                         (Format-PickerFrameLine -Text "PACKAGE INSTALL / $($allPackages[0].PackageManagerDisplayName.ToUpperInvariant())" -ForegroundColor Cyan)
                         (GetPlatformPackagePickerFieldLine -Label 'Registry query' -Value $QueryText)
+                        if ($SearchMatchCount -gt $allPackages.Count)
+                        {
+                            "Showing $($allPackages.Count) of $SearchMatchCount matches"
+                        }
                         (Format-PickerFrameLine -Text (Get-PickerViewportSummary -TopIndex $topIndex -BottomIndex $bottomIndex -VisibleCount $visiblePackages.Count -TotalCount $allPackages.Count -SelectedCount $selectedCount -FilterText $sourceSummary) -ForegroundColor DarkGray)
                     )
                     $headerLines += GetPlatformPackagePickerSelectionBar -SelectedCount $selectedCount -TotalCount $allPackages.Count -AsFrameLine
@@ -2342,8 +2349,13 @@ function Install-PlatformPackage
                 $manager = Resolve-PackageManager
                 Assert-PackageManagerParameterSupport -Manager $manager
                 $candidatePackages = @(
-                    Find-PlatformPackage -NonInteractive -Query $Query -ExcludePackage $ExcludePackage -Top $Top -PackageManager $manager.Name -SkipDescriptionEnrichment:($manager.Name -eq 'winget') -CommandRunner $CommandRunner
+                    Find-PlatformPackage -NonInteractive -Query $Query -ExcludePackage $ExcludePackage -Top 0 -PackageManager $manager.Name -SkipDescriptionEnrichment:($manager.Name -eq 'winget') -CommandRunner $CommandRunner
                 )
+                $searchMatchCount = $candidatePackages.Count
+                if ($Top -gt 0 -and $searchMatchCount -gt $Top)
+                {
+                    $candidatePackages = @($candidatePackages | Select-Object -First $Top)
+                }
                 $totalMatched = $candidatePackages.Count
 
                 if ($candidatePackages.Count -eq 0)
@@ -2352,7 +2364,7 @@ function Install-PlatformPackage
                 }
                 else
                 {
-                    $selectedPackages = @(Select-AvailablePackageRecords -AvailablePackages $candidatePackages -KeyReader $KeyReader -PageSize $PickerPageSize -SourceFilter $FilterSource -TreatKeyReaderAsConsoleKeyReader:$TreatKeyReaderAsConsoleKeyReader -TerminalEchoController $TerminalEchoController -ReturnToPlatformPackageManagerOnBackKey:$ReturnToPlatformPackageManagerOnBackKey -QueryText $Query)
+                    $selectedPackages = @(Select-AvailablePackageRecords -AvailablePackages $candidatePackages -SearchMatchCount $searchMatchCount -KeyReader $KeyReader -PageSize $PickerPageSize -SourceFilter $FilterSource -TreatKeyReaderAsConsoleKeyReader:$TreatKeyReaderAsConsoleKeyReader -TerminalEchoController $TerminalEchoController -ReturnToPlatformPackageManagerOnBackKey:$ReturnToPlatformPackageManagerOnBackKey -QueryText $Query)
                     $notSelected = $candidatePackages.Count - $selectedPackages.Count
                     if ($selectedPackages.Count -eq 0)
                     {

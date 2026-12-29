@@ -1191,8 +1191,6 @@
                 [PSCustomObject]@{ Text = "$packageThemeStatus READY  "; Color = 'Cyan' }
                 [PSCustomObject]@{ Text = 'Manager: '; Color = 'DarkGray' }
                 $status.Manager
-                [PSCustomObject]@{ Text = "  $packageThemeBullet  Top: "; Color = 'DarkGray' }
-                [String]$Top
             )
             if ($status.Flags)
             {
