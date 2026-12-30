@@ -440,8 +440,16 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
 
     Context 'Interactive package selection' {
         It 'runs no upgrades when <Action> is pressed without a selection' -ForEach @(
-            @{ Action = 'Ctrl+C'; InputKey = [ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true) }
-            @{ Action = 'Enter'; InputKey = [ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false) }
+            @{ Action = 'Ctrl+C'; InputKeys = [ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true); FrameCount = 1 }
+            @{ Action = 'Esc'; InputKeys = [ConsoleKeyInfo]::new([Char]27, [ConsoleKey]::Escape, $false, $false, $false); FrameCount = 1 }
+            @{
+                Action = 'Enter then Esc'
+                InputKeys = @(
+                    [ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false)
+                    [ConsoleKeyInfo]::new([Char]27, [ConsoleKey]::Escape, $false, $false, $false)
+                )
+                FrameCount = 2
+            }
         ) {
             $brewJson = @{
                 formulae = @(
@@ -460,7 +468,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
                 'brew upgrade git' = Get-TestCommandResponse -Output @('brew upgrade git output')
             }
 
-            $keyReader = { $InputKey }.GetNewClosure()
+            $keyReader = & $script:NewKeyReader -Values $InputKeys
 
             $result = Upgrade-PlatformPackage -PackageManager brew -SkipRefresh -CommandRunner $runner -KeyReader $keyReader -Confirm:$false
 
@@ -469,7 +477,9 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             $result.Upgraded | Should-Be 0
             @($script:Invocations | Where-Object { $_.Key -eq 'brew upgrade git' }).Count | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*CONTROLS*' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Skip upgrade' } -Times 1 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Esc\]$' } -Times $FrameCount -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Skip upgrade' } -Times $FrameCount -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Enter\]$' } -Times 0 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
         }
 
@@ -507,7 +517,6 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C8) NAVIGATION" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C2) RETURN" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Actions' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq '    [Enter]' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Select all' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq '   [Up/Down]' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq '         [?]' } -Times 1
@@ -522,6 +531,8 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Upgrade-PlatformPackage Help' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Enter: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'upgrade selected packages' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Esc, Q, or Ctrl+C: ' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'skip the upgrade and close the picker' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'select all matches, or deselect them if all are selected' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match 'NoDeps|skip[- ]dependencies' } -Times 0
         }

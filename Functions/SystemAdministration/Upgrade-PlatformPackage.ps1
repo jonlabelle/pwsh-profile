@@ -7,7 +7,8 @@ function Upgrade-PlatformPackage
     .DESCRIPTION
         Detects the supported package manager for the current platform, refreshes package
         registry metadata, lists packages with available upgrades, and opens an interactive
-        console picker where packages can be selected with Space.
+        console picker. Press Space to select packages, Enter to upgrade the selection,
+        or Esc to skip the upgrade.
 
         Supported package managers:
         - Windows: winget
@@ -2299,12 +2300,15 @@ function Upgrade-PlatformPackage
                 $browseShortcuts = [ordered]@{}
                 if ($hasVisiblePackages)
                 {
-                    $isCurrentPackageSelected = $selectedKeys.Contains((Get-PackagePickerKey -Package $currentPackage))
-                    $groups['Actions'] = [ordered]@{
-                        'Enter' = if ($selectedCount -gt 0) { "Upgrade $selectedCount selected" } else { 'Skip upgrade' }
-                        'Space' = if ($isCurrentPackageSelected) { 'Deselect' } else { 'Select' }
-                        'A' = if ($allVisibleSelected) { 'Clear all' } else { 'Select all' }
+                    $actions = [ordered]@{}
+                    if ($selectedCount -gt 0)
+                    {
+                        $actions['Enter'] = "Upgrade $selectedCount selected"
                     }
+                    $isCurrentPackageSelected = $selectedKeys.Contains((Get-PackagePickerKey -Package $currentPackage))
+                    $actions['Space'] = if ($isCurrentPackageSelected) { 'Deselect' } else { 'Select' }
+                    $actions['A'] = if ($allVisibleSelected) { 'Clear all' } else { 'Select all' }
+                    $groups['Actions'] = $actions
                     $browseShortcuts['Up/Down'] = 'Move'
                 }
                 $browseShortcuts['F'] = if ([String]::IsNullOrWhiteSpace($nameFilterText)) { 'Set name/ID filter' } else { 'Edit name/ID filter' }
@@ -2326,7 +2330,7 @@ function Upgrade-PlatformPackage
 
                 $screenShortcuts = [ordered]@{
                     '?' = 'Help'
-                    'Esc' = 'Cancel'
+                    'Esc' = if ($selectedCount -gt 0) { 'Cancel' } else { 'Skip upgrade' }
                 }
                 if ($ReturnToPlatformPackageManagerOnBackKey)
                 {
@@ -2683,7 +2687,7 @@ function Upgrade-PlatformPackage
                 {
                     Write-PackagePickerHelpItem -Shortcut 'V' -Description 'load a missing winget description when available'
                 }
-                Write-PackagePickerHelpItem -Shortcut 'Q, Esc, or Ctrl+C' -Description 'cancel upgrades'
+                Write-PackagePickerHelpItem -Shortcut 'Esc, Q, or Ctrl+C' -Description 'skip the upgrade and close the picker'
                 if ($ReturnToPlatformPackageManagerOnBackKey)
                 {
                     Write-PackagePickerHelpItem -Shortcut 'Backspace or Delete' -Description 'return to the package manager menu'
@@ -2692,7 +2696,7 @@ function Upgrade-PlatformPackage
 
                 Write-PackageThemeText ''
                 Write-PackageThemeText "$([char]0x25C2) RETURN" -ForegroundColor Cyan
-                Write-PackageThemeText 'Press any key to return to the picker. Q/Esc/Ctrl+C cancels.' -ForegroundColor DarkGray
+                Write-PackageThemeText 'Esc, Q, or Ctrl+C skips the upgrade. Press any other key to return to the picker.' -ForegroundColor DarkGray
 
                 $helpKey = & $KeyReader
                 Invoke-PickerClearHost
@@ -3075,6 +3079,11 @@ function Upgrade-PlatformPackage
                         }
                         'Enter'
                         {
+                            if ($selectedCount -eq 0)
+                            {
+                                break
+                            }
+
                             foreach ($pkg in $selectedPackages)
                             {
                                 $pkgKey = Get-PackagePickerKey -Package $pkg
