@@ -9,6 +9,14 @@ function Test-HttpResponse
         status code, response time, headers, and content length. This function provides a focused
         tool for testing web services and APIs across all platforms.
 
+        Requests use the automatically detected proxy by default. PowerShell 7+ reads the
+        HTTP_PROXY, HTTPS_PROXY, ALL_PROXY, and NO_PROXY environment variables, then falls back
+        to the system proxy settings on Windows and macOS. Windows PowerShell 5.1 uses the
+        Windows system proxy settings. Use -Proxy to override the detected proxy, -NoProxy to
+        connect directly, and -Verbose to see the proxy route for each request.
+        Proxy authentication options override any configured proxy credentials for this
+        invocation only, without changing the detected proxy's bypass rules.
+
         Compatible with PowerShell Desktop 5.1+ on Windows, macOS, and Linux.
 
     .PARAMETER Uri
@@ -48,6 +56,29 @@ function Test-HttpResponse
     .PARAMETER UserAgent
         Custom User-Agent string for the request.
         Default is "PowerShell/<version>".
+
+    .PARAMETER Proxy
+        Proxy server URI to use instead of the automatically detected proxy
+        (e.g., 'http://proxy.example.com:8080'). The detected proxy's bypass list does
+        not apply to this override. The scheme must be http, https, socks4,
+        socks4a, or socks5, and the current .NET runtime must support it.
+        Do not embed credentials in the URI; use -ProxyCredential instead.
+        Cannot be used with -NoProxy.
+
+    .PARAMETER NoProxy
+        Connect directly to the target, ignoring proxy environment variables and system proxy settings.
+        Cannot be used with -Proxy, -ProxyCredential, or -ProxyUseDefaultCredentials.
+
+    .PARAMETER ProxyCredential
+        Credentials for proxy authentication. Applies to the proxy specified with -Proxy or,
+        when -Proxy is omitted, to the automatically detected proxy.
+        Cannot be used with -ProxyUseDefaultCredentials.
+
+    .PARAMETER ProxyUseDefaultCredentials
+        Authenticate to the proxy with the current user's default credentials
+        (Windows integrated authentication such as Negotiate, Kerberos, or NTLM).
+        Applies to the proxy specified with -Proxy or the automatically detected proxy.
+        Cannot be used with -ProxyCredential.
 
     .EXAMPLE
         PS > Test-HttpResponse -Uri 'https://jonlabelle.com'
@@ -113,6 +144,21 @@ function Test-HttpResponse
 
         Tests with verbose output showing detailed request/response information.
 
+    .EXAMPLE
+        PS > Test-HttpResponse -Uri 'https://example.com' -Proxy 'http://proxy.example.com:8080' -ProxyCredential (Get-Credential)
+
+        Sends the request through an explicit proxy that requires authentication.
+
+    .EXAMPLE
+        PS > Test-HttpResponse -Uri 'https://example.com' -ProxyUseDefaultCredentials -Verbose
+
+        Reports the route and permits integrated authentication to the detected proxy.
+
+    .EXAMPLE
+        PS > Test-HttpResponse -Uri 'https://intranet.example.com' -NoProxy
+
+        Connects directly to the target, bypassing any configured proxy.
+
     .OUTPUTS
         System.Management.Automation.PSCustomObject
         Returns objects with Uri, StatusCode, StatusDescription, ResponseTime, ContentLength, and optionally Headers.
@@ -157,17 +203,171 @@ function Test-HttpResponse
         [Switch]$DisableRedirects,
 
         [Parameter()]
-        [Switch]$IncludeHeaders, [Parameter()]
-        [String]$UserAgent
+        [Switch]$IncludeHeaders,
+
+        [Parameter()]
+        [String]$UserAgent,
+
+        [Parameter()]
+        [ValidateScript({
+                if (-not $_.IsAbsoluteUri -or -not $_.Host -or $_.Scheme -notin @('http', 'https', 'socks4', 'socks4a', 'socks5'))
+                {
+                    throw "Proxy must be an absolute http, https, socks4, socks4a, or socks5 URI (e.g., 'http://proxy.example.com:8080')."
+                }
+
+                if ($_.UserInfo)
+                {
+                    throw 'Do not embed credentials in the Proxy URI. Use -ProxyCredential instead.'
+                }
+
+                $true
+            })]
+        [Uri]$Proxy,
+
+        [Parameter()]
+        [Switch]$NoProxy,
+
+        [Parameter()]
+        [ValidateNotNull()]
+        [PSCredential]$ProxyCredential,
+
+        [Parameter()]
+        [Switch]$ProxyUseDefaultCredentials
     )
 
     begin
     {
         Write-Verbose 'Initializing HTTP client'
 
+        if ($NoProxy -and ($Proxy -or $ProxyCredential -or $ProxyUseDefaultCredentials))
+        {
+            throw '-NoProxy cannot be used with -Proxy, -ProxyCredential, or -ProxyUseDefaultCredentials.'
+        }
+
+        if ($ProxyCredential -and $ProxyUseDefaultCredentials)
+        {
+            throw '-ProxyCredential and -ProxyUseDefaultCredentials cannot be used together.'
+        }
+
+        # Windows PowerShell 5.1 does not load System.Net.Http by default
+        if ($PSVersionTable.PSVersion.Major -lt 6)
+        {
+            Add-Type -AssemblyName System.Net.Http -ErrorAction Stop
+        }
+
+        function Get-ProxyRouteDescription
+        {
+            param(
+                [Parameter(Mandatory)]
+                [Uri]$TargetUri,
+
+                [System.Net.IWebProxy]$WebProxy,
+
+                [Parameter(Mandatory)]
+                [String]$ProxySource
+            )
+
+            if ($null -eq $WebProxy)
+            {
+                return "direct connection (no $ProxySource configured)"
+            }
+
+            try
+            {
+                if (-not $WebProxy.IsBypassed($TargetUri))
+                {
+                    $proxyUri = $WebProxy.GetProxy($TargetUri)
+
+                    # .NET Framework returns the target URI itself when no proxy applies
+                    if ($proxyUri -and $proxyUri -ne $TargetUri)
+                    {
+                        # Authority excludes user info, so embedded proxy credentials are never logged
+                        return "via $ProxySource $($proxyUri.Scheme)://$($proxyUri.Authority)"
+                    }
+                }
+
+                return "direct connection ($ProxySource not used for this URI)"
+            }
+            catch [System.Management.Automation.MethodInvocationException]
+            {
+                return "unknown (proxy lookup failed: $($_.Exception.GetBaseException().GetType().Name))"
+            }
+        }
+
+        $proxyAuth = $null
+        if ($ProxyCredential)
+        {
+            $proxyAuth = $ProxyCredential.GetNetworkCredential()
+            if ($null -eq $proxyAuth)
+            {
+                throw '-ProxyCredential must provide a usable network credential.'
+            }
+
+            Write-Verbose 'Proxy authentication: supplied credentials'
+        }
+        elseif ($ProxyUseDefaultCredentials)
+        {
+            $proxyAuth = [System.Net.CredentialCache]::DefaultCredentials
+            Write-Verbose 'Proxy authentication: current user default credentials'
+        }
+
         # Create HTTP client handler
         $httpHandler = [System.Net.Http.HttpClientHandler]::new()
         $httpHandler.AllowAutoRedirect = -not $DisableRedirects.IsPresent
+
+        $reportProxyRoute = $VerbosePreference -ne [System.Management.Automation.ActionPreference]::SilentlyContinue
+        if ($NoProxy)
+        {
+            $httpHandler.UseProxy = $false
+        }
+        elseif ($Proxy)
+        {
+            $routeProxy = [System.Net.WebProxy]::new($Proxy)
+            $routeProxy.Credentials = $proxyAuth
+            $httpHandler.Proxy = $routeProxy
+            $routeProxySource = 'explicit proxy'
+        }
+        elseif ($reportProxyRoute -or $null -ne $proxyAuth)
+        {
+            # HttpClient.DefaultProxy exists on .NET Core 3.0+; .NET Framework uses WebRequest.DefaultWebProxy
+            $defaultProxyProperty = [System.Net.Http.HttpClient].GetProperty('DefaultProxy')
+            $routeProxy = if ($defaultProxyProperty) { $defaultProxyProperty.GetValue($null) } else { [System.Net.WebRequest]::DefaultWebProxy }
+            $routeProxySource = 'system proxy'
+
+            if ($null -ne $routeProxy -and $null -ne $proxyAuth)
+            {
+                # Proxy credentials take precedence over HttpClientHandler.DefaultProxyCredentials.
+                # Delegate routing on HttpClient's worker threads without modifying the shared proxy.
+                if (-not ('PwshProfile.Network.CredentialOverrideProxy' -as [Type]))
+                {
+                    $proxySource = @'
+using System;
+using System.Net;
+
+namespace PwshProfile.Network
+{
+    public sealed class CredentialOverrideProxy : IWebProxy
+    {
+        private readonly IWebProxy inner;
+
+        public CredentialOverrideProxy(IWebProxy inner, ICredentials credentials)
+        {
+            this.inner = inner;
+            Credentials = credentials;
+        }
+
+        public ICredentials Credentials { get; set; }
+        public Uri GetProxy(Uri destination) { return inner.GetProxy(destination); }
+        public bool IsBypassed(Uri host) { return inner.IsBypassed(host); }
+    }
+}
+'@
+                    Add-Type -TypeDefinition $proxySource -ErrorAction Stop
+                }
+
+                $httpHandler.Proxy = [PwshProfile.Network.CredentialOverrideProxy]::new($routeProxy, $proxyAuth)
+            }
+        }
 
         # Create HTTP client with timeout
         $httpClient = [System.Net.Http.HttpClient]::new($httpHandler)
@@ -199,6 +399,16 @@ function Test-HttpResponse
                 {
                     Write-Error "Invalid URI format: $url"
                     continue
+                }
+
+                if ($NoProxy)
+                {
+                    Write-Verbose "Proxy route for ${url}: direct connection (-NoProxy)"
+                }
+                elseif ($reportProxyRoute)
+                {
+                    $routeDescription = Get-ProxyRouteDescription -TargetUri $uriObject -WebProxy $routeProxy -ProxySource $routeProxySource
+                    Write-Verbose "Proxy route for ${url}: $routeDescription"
                 }
 
                 # Create HTTP request message
