@@ -246,13 +246,16 @@ pwsh -NoProfile -File ./Invoke-Tests.ps1 -TestType All -ShowTimingSummary
 
 ### Formatting
 
-In VS Code, choose **Tasks: Run Task** and select:
+In VS Code, open **Tasks: Run Task** and choose the task for the scope you want.
 
-- **pwsh: Check Formatting** to list files that would change, without writing. The task exits with code 1 if it finds differences.
-- **pwsh: Apply Formatting** to write only those changes, preserving each file's encoding.
+| Scope       | Check                                               | Apply                                               |
+| ----------- | --------------------------------------------------- | --------------------------------------------------- |
+| Project     | **pwsh: Check PowerShell Formatting (Project)**     | **pwsh: Apply PowerShell Formatting (Project)**     |
+| Active file | **pwsh: Check PowerShell Formatting (Active File)** | **pwsh: Apply PowerShell Formatting (Active File)** |
 
-Both tasks use PSScriptAnalyzer's `Invoke-Formatter` with the Allman preset and formatting overrides from [.vscode/settings.json](.vscode/settings.json).
-They include tracked and non-ignored untracked `.ps1`, `.psm1`, and `.psd1` files throughout the project.
+Check reports files that need formatting and exits with code 1 if it finds differences. Apply writes the changes and preserves each file's encoding.
+All four tasks support `.ps1`, `.psm1`, and `.psd1` files and use PSScriptAnalyzer's `Invoke-Formatter` with the Allman preset and overrides from [.vscode/settings.json](.vscode/settings.json).
+Project tasks cover tracked and non-ignored untracked files. Active file tasks use the saved file in the current tab.
 
 ### Code Analysis
 
@@ -311,8 +314,8 @@ The following rules are suppressed (see [PSScriptAnalyzerSettings.psd1](PSScript
 
 ### CI Pipeline
 
-CI first runs `pwsh -NoProfile -File ./.vscode/Format-Project.ps1` to check formatting without modifying files.
-If any files need formatting, use **pwsh: Apply Formatting** locally.
+CI first runs `pwsh -NoProfile -File ./.vscode/Format-PowerShell.ps1` to check formatting without modifying files.
+If any files need formatting, use **pwsh: Apply PowerShell Formatting (Project)** locally.
 After formatting passes, CI runs the **PSScriptAnalyzer SARIF** job. Only if that job succeeds can the platform jobs run in parallel:
 
 - **PowerShell Core** - Code analysis and Pester tests on macOS, Ubuntu, and Windows.

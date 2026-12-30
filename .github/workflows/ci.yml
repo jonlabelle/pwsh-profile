@@ -60,7 +60,7 @@ jobs:
 
       - name: Check formatting
         shell: pwsh
-        run: ./.vscode/Format-Project.ps1
+        run: ./.vscode/Format-PowerShell.ps1
 
   psscriptanalyzer-sarif:
     name: Publish PSScriptAnalyzer results

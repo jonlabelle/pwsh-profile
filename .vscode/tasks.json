@@ -47,18 +47,34 @@
       ]
     },
     {
-      "label": "pwsh: Check Formatting",
+      "label": "pwsh: Check PowerShell Formatting (Project)",
       "type": "shell",
       "command": "pwsh",
-      "args": ["-NoProfile", "-File", "./.vscode/Format-Project.ps1"],
+      "args": ["-NoProfile", "-File", "./.vscode/Format-PowerShell.ps1"],
       "group": "test",
       "problemMatcher": []
     },
     {
-      "label": "pwsh: Apply Formatting",
+      "label": "pwsh: Apply PowerShell Formatting (Project)",
       "type": "shell",
       "command": "pwsh",
-      "args": ["-NoProfile", "-File", "./.vscode/Format-Project.ps1", "-Write"],
+      "args": ["-NoProfile", "-File", "./.vscode/Format-PowerShell.ps1", "-Write"],
+      "group": "build",
+      "problemMatcher": []
+    },
+    {
+      "label": "pwsh: Check PowerShell Formatting (Active File)",
+      "type": "process",
+      "command": "pwsh",
+      "args": ["-NoProfile", "-File", "./.vscode/Format-PowerShell.ps1", "-LiteralPath", "${file}"],
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "pwsh: Apply PowerShell Formatting (Active File)",
+      "type": "process",
+      "command": "pwsh",
+      "args": ["-NoProfile", "-File", "./.vscode/Format-PowerShell.ps1", "-Write", "-LiteralPath", "${file}"],
       "group": "build",
       "problemMatcher": []
     },
