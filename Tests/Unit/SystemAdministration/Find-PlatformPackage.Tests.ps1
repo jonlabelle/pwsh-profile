@@ -343,7 +343,8 @@ Describe 'Find-PlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
             $pickerText = (($script:HostOutput | ForEach-Object { $_ -join '' }) -join '') -replace "$([Char]27)\[[0-9;]*m", ''
             $pickerText | Should-MatchString 'Registry query: git'
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install highlighted' } -Times 1
+            $pickerText | Should-MatchString '(?s)Actions.*\[Space\].*Browse.*\[/\] New search.*Package.*\[I\] Install highlighted.*Screen.*\[Esc\] Exit'
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Show homebrew/cask' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "1-3 of 3 visible  $([char]0x00B7)  3 total  $([char]0x00B7)  0 selected  $([char]0x00B7)  source: All" } -Times 1
             $escapeCharacter = [String][Char]27
@@ -368,7 +369,7 @@ Describe 'Find-PlatformPackage' {
 
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             @(
-                [System.ConsoleKeyInfo]::new('/', [ConsoleKey]::Oem2, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new('/', [ConsoleKey]::Divide, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
             ) | ForEach-Object { $keys.Enqueue($_) }
             $keyReader = {
@@ -384,7 +385,7 @@ Describe 'Find-PlatformPackage' {
             $pickerText | Should-MatchString 'Registry query: code'
         }
 
-        It 'shows keyboard help from the search result picker' {
+        It 'shows keyboard help from the search result picker and returns on Esc' {
             $runner = & $script:NewPackageCommandRunner @{
                 'brew search --formulae git' = Get-TestCommandResponse -Output @('git')
                 'brew search --casks git' = Get-TestCommandResponse -Output @()
@@ -397,7 +398,7 @@ Describe 'Find-PlatformPackage' {
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             @(
                 [System.ConsoleKeyInfo]::new('?', [ConsoleKey]::Oem2, $true, $false, $false)
-                [System.ConsoleKeyInfo]::new('x', [ConsoleKey]::X, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new([Char]27, [ConsoleKey]::Escape, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
             ) | ForEach-Object { $keys.Enqueue($_) }
             $keyReader = {
@@ -407,6 +408,7 @@ Describe 'Find-PlatformPackage' {
             $result = @(Find-PlatformPackage -PackageManager brew -CommandRunner $runner -QueryReader $queryReader -KeyReader $keyReader)
 
             $result.Count | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install highlighted' } -Times 2 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C8) NAVIGATION" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C2) RETURN" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Find-PlatformPackage Help' } -Times 1
@@ -578,30 +580,26 @@ Describe 'Find-PlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Return highlighted' } -Times 1
         }
 
-        It 'installs the selected package from the interactive browser' {
+        It 'installs an explicitly selected package with Enter after cancelling a new search' {
             $runner = & $script:NewPackageCommandRunner @{
                 'brew search --formulae git' = Get-TestCommandResponse -Output @('git')
                 'brew search --casks git' = Get-TestCommandResponse -Output @()
                 'brew install git' = Get-TestCommandResponse -Output @('brew install git output')
             }
 
-            $queryReader = {
-                'git'
-            }
+            $queryReader = { $null }
+            $keyReader = & $script:NewKeyReader -Values @(
+                [ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false)
+                [ConsoleKeyInfo]::new(' ', [ConsoleKey]::Spacebar, $false, $false, $false)
+                [ConsoleKeyInfo]::new('/', [ConsoleKey]::Divide, $false, $false, $false)
+                [ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false)
+            )
 
-            $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
-            @(
-                [System.ConsoleKeyInfo]::new(' ', [ConsoleKey]::Spacebar, $false, $false, $false)
-                [System.ConsoleKeyInfo]::new('i', [ConsoleKey]::I, $false, $false, $false)
-            ) | ForEach-Object { $keys.Enqueue($_) }
-            $keyReader = {
-                return $keys.Dequeue()
-            }.GetNewClosure()
-
-            $result = Find-PlatformPackage -PackageManager brew -CommandRunner $runner -QueryReader $queryReader -KeyReader $keyReader
+            $result = Find-PlatformPackage -PackageManager brew -Query git -CommandRunner $runner -QueryReader $queryReader -KeyReader $keyReader
 
             $result.Selected | Should-Be 1
             $result.Installed | Should-Be 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install 1 selected' } -Times 2 -Exactly
             ($script:Invocations | Where-Object { $_.Key -eq 'brew install git' }).StreamOutput | Should-BeTruthy
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'brew install git output' } -Times 1
         }

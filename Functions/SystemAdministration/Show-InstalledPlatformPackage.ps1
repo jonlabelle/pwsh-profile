@@ -15,7 +15,8 @@ function Show-InstalledPlatformPackage
         Gets installed packages by calling Get-PlatformPackage and renders them in a
         interactive browser when a console is available. The browser supports paging,
         source and name filtering, dependency inspection, JSON/CSV export, and package
-        actions on winget, Homebrew, apt, and apk.
+        actions on winget, Homebrew, apt, and apk. Press Enter or D to view dependencies
+        for the highlighted package, and Esc to return to the list.
 
         Use -NonInteractive to bypass the interactive browser and return package objects
         directly. Use -ExportPath to bypass the interactive browser and write installed
@@ -1460,67 +1461,67 @@ function Show-InstalledPlatformPackage
             function Get-PickerControlGroups
             {
                 $groups = [ordered]@{}
+                $browse = [ordered]@{}
                 $hasVisiblePackages = $visiblePackages.Count -gt 0
+                $exportAction = if ($selectedCount -gt 0) { "Export $selectedCount selected" } else { 'Export visible' }
                 if ($hasVisiblePackages)
                 {
                     if ($showDependencyPanel)
                     {
                         if (-not $isDependencySelection)
                         {
-                            $groups['Actions'] = [ordered]@{ E = 'Export' }
+                            $groups['Actions'] = [ordered]@{ E = $exportAction }
+                        }
+                    }
+                    elseif ($EnableSelection)
+                    {
+                        $isCurrentPackageSelected = $selectedKeys.Contains((Get-PackagePickerKey -Package $currentPackage))
+                        $enterAction = if ($isDependencySelection) { 'Inspect' } else { 'Return' }
+                        $groups['Actions'] = [ordered]@{
+                            Enter = if ($selectedCount -gt 0) { "$enterAction $selectedCount selected" } else { "$enterAction highlighted" }
+                            Space = if ($isCurrentPackageSelected) { 'Deselect' } else { 'Select' }
+                            A = if ($allVisibleSelected) { 'Clear all' } else { 'Select all' }
                         }
                     }
                     else
                     {
-                        if ($EnableSelection)
-                        {
-                            $isCurrentPackageSelected = $selectedKeys.Contains((Get-PackagePickerKey -Package $currentPackage))
-                            $enterAction = if ($isDependencySelection) { 'Inspect' } else { 'Return' }
-                            $groups['Actions'] = [ordered]@{
-                                Enter = if ($selectedCount -gt 0) { "$enterAction $selectedCount selected" } else { "$enterAction highlighted" }
-                                Space = if ($isCurrentPackageSelected) { 'Deselect' } else { 'Select' }
-                                A = if ($allVisibleSelected) { 'Clear all' } else { 'Select all' }
-                            }
-                        }
-                        if (-not $isDependencySelection)
-                        {
-                            $packageGroup = if ($EnableSelection) { 'Package' } else { 'Actions' }
-                            $groups[$packageGroup] = [ordered]@{ R = 'Remove'; U = 'Upgrade'; E = 'Export' }
-                        }
+                        $groups['Actions'] = [ordered]@{ Enter = 'View dependencies' }
                     }
-
-                    $browse = [ordered]@{ 'Up/Down' = 'Move' }
-                    if (-not $showDependencyPanel)
-                    {
-                        $browse['D'] = 'Dependencies'
-                    }
-                    $groups['Browse'] = $browse
+                    $browse['Up/Down'] = 'Move'
                 }
 
-                $filters = [ordered]@{
-                    F = if ([String]::IsNullOrWhiteSpace($nameFilterText)) { 'Set name/ID filter' } else { 'Edit name/ID filter' }
-                }
-                if ($supportsRequestedPackages)
-                {
-                    $filters['I'] = if ($isExplicitOnly) { 'Show all installed' } else { 'Show requested only' }
-                }
+                $browse['F'] = if ([String]::IsNullOrWhiteSpace($nameFilterText)) { 'Set name/ID filter' } else { 'Edit name/ID filter' }
                 if ($hasSourceFilter)
                 {
                     $nextSource = $availableSources[$nextSourceFilterIndex]
-                    $filters['S'] = if ($nextSource -eq 'All') { 'Show all sources' } else { "Show $nextSource" }
+                    $browse['S'] = if ($nextSource -eq 'All') { 'Show all sources' } else { "Show $nextSource" }
                 }
-                $groups['Filters'] = $filters
+                if ($supportsRequestedPackages)
+                {
+                    $browse['I'] = if ($isExplicitOnly) { 'Show all installed' } else { 'Show requested only' }
+                }
+                $groups['Browse'] = $browse
 
-                $screen = [ordered]@{ '?' = 'Help'; Esc = 'Exit' }
-                if ($showDependencyPanel)
+                if ($hasVisiblePackages -and -not $showDependencyPanel)
                 {
-                    $screen['Backspace'] = 'Package list'
+                    $packageActions = [ordered]@{}
+                    if ($EnableSelection)
+                    {
+                        $packageActions['D'] = 'Dependencies'
+                    }
+                    if (-not $isDependencySelection)
+                    {
+                        $packageActions['R'] = 'Remove highlighted'
+                        $packageActions['U'] = 'Upgrade highlighted'
+                        $packageActions['E'] = $exportAction
+                    }
+                    $groups['Package'] = $packageActions
                 }
-                elseif ($ReturnToPlatformPackageManagerOnBackKey)
-                {
-                    $screen['Backspace'] = 'Menu'
+
+                $groups['Screen'] = [ordered]@{
+                    '?' = 'Help'
+                    Esc = if ($showDependencyPanel) { 'Package list' } elseif ($ReturnToPlatformPackageManagerOnBackKey) { 'Menu' } else { 'Exit' }
                 }
-                $groups['Screen'] = $screen
                 return $groups
             }
 
@@ -1833,16 +1834,20 @@ function Show-InstalledPlatformPackage
 
                 Write-PackageThemeText ''
                 Write-PackageThemeText "$([char]0x25B8) ACTIONS" -ForegroundColor Cyan
-                Write-PackagePickerHelpItem -Shortcut 'D' -Description 'open or close the dependency view for the current package'
-                Write-PackagePickerHelpItem -Shortcut 'B, Backspace, Delete, or LeftArrow' -Description 'return to the package list from the dependency view'
-                Write-PackagePickerHelpItem -Shortcut 'V' -Description 'load a missing winget description when available'
+                $dependencyShortcut = if ($EnableSelection) { 'D' } else { 'Enter or D' }
+                Write-PackagePickerHelpItem -Shortcut $dependencyShortcut -Description 'view dependencies for the highlighted package'
+                Write-PackagePickerHelpItem -Shortcut 'Esc' -Description 'return from dependencies to the package list, or exit from the list'
+                if ($InstalledPackages[0].PackageManager -eq 'winget')
+                {
+                    Write-PackagePickerHelpItem -Shortcut 'V' -Description 'load a missing winget description when available'
+                }
                 if (-not $isDependencySelection)
                 {
                     Write-PackagePickerHelpItem -Shortcut 'E' -Description 'export visible packages, or selected packages when any are selected, to JSON or CSV'
                     Write-PackagePickerHelpItem -Shortcut 'R' -Description 'remove the current package (with confirmation)'
                     Write-PackagePickerHelpItem -Shortcut 'U' -Description 'upgrade the current package (with confirmation)'
                 }
-                Write-PackagePickerHelpItem -Shortcut 'Q, Esc, or Ctrl+C' -Description 'exit the browser'
+                Write-PackagePickerHelpItem -Shortcut 'Q or Ctrl+C' -Description 'exit the browser'
                 if ($ReturnToPlatformPackageManagerOnBackKey)
                 {
                     Write-PackagePickerHelpItem -Shortcut 'Backspace or Delete' -Description 'return to the package manager menu'
@@ -1861,13 +1866,13 @@ function Show-InstalledPlatformPackage
 
                 Write-PackageThemeText ''
                 Write-PackageThemeText "$([char]0x25C2) RETURN" -ForegroundColor Cyan
-                Write-PackageThemeText 'Press any key to return to the picker. Q/Esc/Ctrl+C exits.' -ForegroundColor DarkGray
+                Write-PackageThemeText 'Press Esc to return to the picker, or Q or Ctrl+C to exit the browser.' -ForegroundColor DarkGray
 
                 $helpKey = & $KeyReader
                 Clear-Host
                 $pickerRenderState.UseInPlaceRedraw = $restoreInPlaceRedraw
                 $pickerRenderState.RenderedLineCount = 0
-                return (Test-PackagePickerCancelKey -KeyInfo $helpKey)
+                return ($helpKey.Key -ne [ConsoleKey]::Escape -and (Test-PackagePickerCancelKey -KeyInfo $helpKey))
             }
 
             function Read-PackageActionConfirmation
@@ -1895,7 +1900,7 @@ function Show-InstalledPlatformPackage
                         Write-PackageThemeText "Id: $($Package.Id)" -ForegroundColor DarkGray
                         Write-PackageThemeText "Source: $($Package.Source)" -ForegroundColor DarkGray
                         Write-PackageThemeText ''
-                        Write-PackageThemeText "Press Y to $($Action.ToLowerInvariant()) this package, or N to cancel." -ForegroundColor DarkGray
+                        Write-PackageThemeText "Press Y to $($Action.ToLowerInvariant()) this package, or Esc to cancel." -ForegroundColor DarkGray
 
                         $confirmKey = & $KeyReader
                         if ($confirmKey.Key -eq [ConsoleKey]::Y)
@@ -2055,7 +2060,7 @@ function Show-InstalledPlatformPackage
                         Write-PackageThemeField -Label 'File' -Value $Path
                         Write-PackageThemeText 'The file extension does not identify a supported format.' -ForegroundColor DarkYellow
                         Write-PackageThemeText ''
-                        Write-PackageThemeText 'J: JSON  C: CSV  Esc/Ctrl+C: cancel' -ForegroundColor DarkGray
+                        Write-PackageThemeText '1 or Enter for JSON, 2 for CSV, or Esc to cancel.' -ForegroundColor DarkGray
 
                         $formatKey = & $KeyReader
                         if (Test-PackageTextPromptCancelKey -KeyInfo $formatKey)
@@ -2063,12 +2068,12 @@ function Show-InstalledPlatformPackage
                             return ''
                         }
 
-                        if ($formatKey.Key -eq [ConsoleKey]::J)
+                        if ($formatKey.KeyChar -eq '1' -or $formatKey.Key -in 'J', 'Enter')
                         {
                             return 'Json'
                         }
 
-                        if ($formatKey.Key -eq [ConsoleKey]::C)
+                        if ($formatKey.KeyChar -eq '2' -or $formatKey.Key -eq [ConsoleKey]::C)
                         {
                             return 'Csv'
                         }
@@ -2089,7 +2094,10 @@ function Show-InstalledPlatformPackage
                     [String]$Format,
 
                     [Parameter(Mandatory)]
-                    [String]$ScopeDescription
+                    [String]$ScopeDescription,
+
+                    [Parameter()]
+                    [Switch]$SupportsRequiredBy
                 )
 
                 $restoreInPlaceRedraw = $pickerRenderState.UseInPlaceRedraw
@@ -2108,7 +2116,12 @@ function Show-InstalledPlatformPackage
                         Write-PackageThemeText ''
                         Write-PackageThemeText 'Include dependency relationships in the export?' -ForegroundColor White
                         Write-PackageThemeText 'Dependency lookup can be slow for large exports.' -ForegroundColor DarkYellow
-                        Write-PackageThemeText 'D/Y: direct dependencies  B: direct + required-by  N/Enter: packages only  Esc/Ctrl+C: cancel' -ForegroundColor DarkGray
+                        $dependencyChoices = '1 or Enter for packages only, 2 for direct dependencies'
+                        if ($SupportsRequiredBy)
+                        {
+                            $dependencyChoices += ', 3 for direct and required-by relationships'
+                        }
+                        Write-PackageThemeText "$dependencyChoices, or Esc to cancel." -ForegroundColor DarkGray
 
                         $dependencyKey = & $KeyReader
                         if (Test-PackageTextPromptCancelKey -KeyInfo $dependencyKey)
@@ -2120,7 +2133,7 @@ function Show-InstalledPlatformPackage
                             }
                         }
 
-                        if ($dependencyKey.Key -eq [ConsoleKey]::D -or $dependencyKey.Key -eq [ConsoleKey]::Y)
+                        if ($dependencyKey.KeyChar -eq '2' -or $dependencyKey.Key -in 'D', 'Y')
                         {
                             return [PSCustomObject]@{
                                 Canceled = $false
@@ -2129,7 +2142,7 @@ function Show-InstalledPlatformPackage
                             }
                         }
 
-                        if ($dependencyKey.Key -eq [ConsoleKey]::B)
+                        if ($SupportsRequiredBy -and ($dependencyKey.KeyChar -eq '3' -or $dependencyKey.Key -eq [ConsoleKey]::B))
                         {
                             return [PSCustomObject]@{
                                 Canceled = $false
@@ -2138,7 +2151,7 @@ function Show-InstalledPlatformPackage
                             }
                         }
 
-                        if ($dependencyKey.Key -eq [ConsoleKey]::N -or $dependencyKey.Key -eq [ConsoleKey]::Enter)
+                        if ($dependencyKey.KeyChar -eq '1' -or $dependencyKey.Key -in 'N', 'Enter')
                         {
                             return [PSCustomObject]@{
                                 Canceled = $false
@@ -2238,7 +2251,12 @@ function Show-InstalledPlatformPackage
                     }
                 }
 
-                $dependencyChoice = Read-PackageExportDependencyChoice -Format $exportFormat.ToUpperInvariant() -ScopeDescription $exportTarget.ScopeDescription
+                $dependencyChoiceParameters = @{
+                    Format = $exportFormat.ToUpperInvariant()
+                    ScopeDescription = $exportTarget.ScopeDescription
+                    SupportsRequiredBy = $exportTarget.Packages.PackageManager -notcontains 'winget'
+                }
+                $dependencyChoice = Read-PackageExportDependencyChoice @dependencyChoiceParameters
                 if ($dependencyChoice.Canceled)
                 {
                     return $null
@@ -2785,7 +2803,14 @@ function Show-InstalledPlatformPackage
                     {
                         continue
                     }
-                    if (-not $showDependencyPanel -and (Test-PackagePickerManagerBackKey -KeyInfo $key))
+                    if ($showDependencyPanel -and $key.Key -in 'Escape', 'B', 'Backspace', 'Delete', 'LeftArrow')
+                    {
+                        $showDependencyPanel = $false
+                        $pendingDependencyPanelPackage = $null
+                        continue
+                    }
+
+                    if (Test-PackagePickerManagerBackKey -KeyInfo $key)
                     {
                         Clear-PickerFrame
                         return @()
@@ -2805,6 +2830,11 @@ function Show-InstalledPlatformPackage
                             return @()
                         }
 
+                        continue
+                    }
+
+                    if ($showDependencyPanel -and $key.Key -in 'Enter', 'Spacebar', 'A', 'R', 'U')
+                    {
                         continue
                     }
 
@@ -2863,7 +2893,7 @@ function Show-InstalledPlatformPackage
                                 }
                             }
                         }
-                        'D'
+                        { $_ -eq 'D' -or ($_ -eq 'Enter' -and -not $EnableSelection) }
                         {
                             $showDependencyPanel = -not $showDependencyPanel
                             $pendingDependencyPanelPackage = $null
@@ -2871,14 +2901,7 @@ function Show-InstalledPlatformPackage
                             {
                                 $dependencyPanelPackageKey = ''
                             }
-                        }
-                        { $_ -in 'B', 'Backspace', 'Delete', 'LeftArrow' }
-                        {
-                            if ($showDependencyPanel)
-                            {
-                                $showDependencyPanel = $false
-                                $pendingDependencyPanelPackage = $null
-                            }
+                            break
                         }
                         'V'
                         {
@@ -3049,11 +3072,6 @@ function Show-InstalledPlatformPackage
                         }
                         'Enter'
                         {
-                            if (-not $EnableSelection)
-                            {
-                                break
-                            }
-
                             Clear-PickerFrame
 
                             if ($selectedPackages.Count -eq 0)

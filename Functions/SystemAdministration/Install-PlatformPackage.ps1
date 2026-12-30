@@ -1497,12 +1497,7 @@ function Install-PlatformPackage
                     $groups['WinGet'] = [ordered]@{ I = 'Interactive'; D = 'Skip dependencies' }
                 }
 
-                $screen = [ordered]@{ '?' = 'Help'; Esc = 'Cancel' }
-                if ($ReturnToPlatformPackageManagerOnBackKey)
-                {
-                    $screen['Backspace'] = 'Menu'
-                }
-                $groups['Screen'] = $screen
+                $groups['Screen'] = [ordered]@{ '?' = 'Help'; Esc = 'Cancel' }
                 return $groups
             }
 
@@ -1842,8 +1837,11 @@ function Install-PlatformPackage
 
                 Write-PackageThemeText ''
                 Write-PackageThemeText "$([char]0x25B8) OTHER ACTIONS" -ForegroundColor Cyan
-                Write-PackagePickerHelpItem -Shortcut 'V' -Description 'load a missing winget description when available'
-                Write-PackagePickerHelpItem -Shortcut 'Q, Esc, or Ctrl+C' -Description 'cancel installation'
+                if ($showWingetOptions)
+                {
+                    Write-PackagePickerHelpItem -Shortcut 'V' -Description 'load a missing winget description when available'
+                }
+                Write-PackagePickerHelpItem -Shortcut 'Esc, Q, or Ctrl+C' -Description 'cancel installation'
                 if ($ReturnToPlatformPackageManagerOnBackKey)
                 {
                     Write-PackagePickerHelpItem -Shortcut 'Backspace or Delete' -Description 'return to the package manager menu'
@@ -1852,13 +1850,13 @@ function Install-PlatformPackage
 
                 Write-PackageThemeText ''
                 Write-PackageThemeText "$([char]0x25C2) RETURN" -ForegroundColor Cyan
-                Write-PackageThemeText 'Press any key to return to the picker. Q/Esc/Ctrl+C cancels.' -ForegroundColor DarkGray
+                Write-PackageThemeText 'Press Esc to return to the picker, or Q or Ctrl+C to cancel installation.' -ForegroundColor DarkGray
 
                 $helpKey = & $KeyReader
                 Clear-Host
                 $pickerRenderState.UseInPlaceRedraw = $restoreInPlaceRedraw
                 $pickerRenderState.RenderedLineCount = 0
-                return (Test-PackagePickerCancelKey -KeyInfo $helpKey)
+                return ($helpKey.Key -ne [ConsoleKey]::Escape -and (Test-PackagePickerCancelKey -KeyInfo $helpKey))
             }
 
             try

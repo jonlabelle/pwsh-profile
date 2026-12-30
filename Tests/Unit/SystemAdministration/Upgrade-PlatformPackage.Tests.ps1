@@ -483,7 +483,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
         }
 
-        It 'shows keyboard help from the upgrade picker' {
+        It 'shows keyboard help from the upgrade picker and returns on Esc' {
             $brewJson = @{
                 formulae = @(
                     @{
@@ -503,7 +503,7 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             @(
                 [System.ConsoleKeyInfo]::new('?', [ConsoleKey]::Oem2, $true, $false, $false)
-                [System.ConsoleKeyInfo]::new('x', [ConsoleKey]::X, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new([Char]27, [ConsoleKey]::Escape, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
             ) | ForEach-Object { $keys.Enqueue($_) }
             $keyReader = {
@@ -520,7 +520,8 @@ $result = Upgrade-PlatformPackage -PackageManager brew -CommandPathOverrides @{ 
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Select all' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq '   [Up/Down]' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq '         [?]' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Skip upgrade' } -Times 2 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 0 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Backspace or Delete: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'PageUp/PageDown: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "1-1 of 1 visible  $([char]0x00B7)  1 total  $([char]0x00B7)  0 selected" } -Times 1

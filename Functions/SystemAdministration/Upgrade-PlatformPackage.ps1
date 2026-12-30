@@ -2328,15 +2328,10 @@ function Upgrade-PlatformPackage
                     }
                 }
 
-                $screenShortcuts = [ordered]@{
+                $groups['Screen'] = [ordered]@{
                     '?' = 'Help'
                     'Esc' = if ($selectedCount -gt 0) { 'Cancel' } else { 'Skip upgrade' }
                 }
-                if ($ReturnToPlatformPackageManagerOnBackKey)
-                {
-                    $screenShortcuts['Backspace'] = 'Menu'
-                }
-                $groups['Screen'] = $screenShortcuts
 
                 return $groups
             }
@@ -2696,13 +2691,13 @@ function Upgrade-PlatformPackage
 
                 Write-PackageThemeText ''
                 Write-PackageThemeText "$([char]0x25C2) RETURN" -ForegroundColor Cyan
-                Write-PackageThemeText 'Esc, Q, or Ctrl+C skips the upgrade. Press any other key to return to the picker.' -ForegroundColor DarkGray
+                Write-PackageThemeText 'Press Esc to return to the picker, or Q or Ctrl+C to skip the upgrade.' -ForegroundColor DarkGray
 
                 $helpKey = & $KeyReader
                 Invoke-PickerClearHost
                 $pickerRenderState.UseInPlaceRedraw = $restoreInPlaceRedraw
                 $pickerRenderState.RenderedLineCount = 0
-                return (Test-PackagePickerCancelKey -KeyInfo $helpKey)
+                return ($helpKey.Key -ne [ConsoleKey]::Escape -and (Test-PackagePickerCancelKey -KeyInfo $helpKey))
             }
 
             try

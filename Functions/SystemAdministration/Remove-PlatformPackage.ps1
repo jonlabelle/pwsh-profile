@@ -2475,16 +2475,10 @@ function Remove-PlatformPackage
                     $groups['Package'] = $packageActions
                 }
 
-                $screen = [ordered]@{ '?' = 'Help'; Esc = 'Cancel' }
-                if ($showDependencyPanel)
-                {
-                    $screen['Backspace'] = 'Package list'
+                $groups['Screen'] = [ordered]@{
+                    '?' = 'Help'
+                    Esc = if ($showDependencyPanel) { 'Package list' } else { 'Cancel' }
                 }
-                elseif ($ReturnToPlatformPackageManagerOnBackKey)
-                {
-                    $screen['Backspace'] = 'Menu'
-                }
-                $groups['Screen'] = $screen
                 return $groups
             }
 
@@ -2803,9 +2797,12 @@ function Remove-PlatformPackage
                 Write-PackageThemeText ''
                 Write-PackageThemeText "$([char]0x25B8) OTHER ACTIONS" -ForegroundColor Cyan
                 Write-PackagePickerHelpItem -Shortcut 'D' -Description 'open the dependency view for the current package'
-                Write-PackagePickerHelpItem -Shortcut 'B, Backspace, Delete, or LeftArrow' -Description 'return to the package list from the dependency view'
-                Write-PackagePickerHelpItem -Shortcut 'V' -Description 'load a missing winget description when available'
-                Write-PackagePickerHelpItem -Shortcut 'Q, Esc, or Ctrl+C' -Description 'cancel removal'
+                Write-PackagePickerHelpItem -Shortcut 'Esc' -Description 'return from dependencies to the package list, or cancel removal from the list'
+                Write-PackagePickerHelpItem -Shortcut 'Q or Ctrl+C' -Description 'cancel removal'
+                if ($PackageManagerName -eq 'winget')
+                {
+                    Write-PackagePickerHelpItem -Shortcut 'V' -Description 'load a missing winget description when available'
+                }
                 if ($ReturnToPlatformPackageManagerOnBackKey)
                 {
                     Write-PackagePickerHelpItem -Shortcut 'Backspace or Delete' -Description 'return to the package manager menu'
@@ -2814,13 +2811,13 @@ function Remove-PlatformPackage
 
                 Write-PackageThemeText ''
                 Write-PackageThemeText "$([char]0x25C2) RETURN" -ForegroundColor Cyan
-                Write-PackageThemeText 'Press any key to return to the picker. Q/Esc/Ctrl+C cancels.' -ForegroundColor DarkGray
+                Write-PackageThemeText 'Press Esc to return to the picker, or Q or Ctrl+C to cancel removal.' -ForegroundColor DarkGray
 
                 $helpKey = & $KeyReader
                 Clear-Host
                 $pickerRenderState.UseInPlaceRedraw = $restoreInPlaceRedraw
                 $pickerRenderState.RenderedLineCount = 0
-                return (Test-PackagePickerCancelKey -KeyInfo $helpKey)
+                return ($helpKey.Key -ne [ConsoleKey]::Escape -and (Test-PackagePickerCancelKey -KeyInfo $helpKey))
             }
 
             function Get-DependencyPanelSections
@@ -3227,7 +3224,14 @@ function Remove-PlatformPackage
                     {
                         continue
                     }
-                    if (-not $showDependencyPanel -and (Test-PackagePickerManagerBackKey -KeyInfo $key))
+                    if ($showDependencyPanel -and $key.Key -in 'Escape', 'B', 'Backspace', 'Delete', 'LeftArrow')
+                    {
+                        $showDependencyPanel = $false
+                        $pendingDependencyPanelPackage = $null
+                        continue
+                    }
+
+                    if (Test-PackagePickerManagerBackKey -KeyInfo $key)
                     {
                         Clear-PickerFrame
                         return @()
@@ -3247,6 +3251,11 @@ function Remove-PlatformPackage
                             return @()
                         }
 
+                        continue
+                    }
+
+                    if ($showDependencyPanel -and $key.Key -in 'Enter', 'Spacebar', 'A', 'P')
+                    {
                         continue
                     }
 
@@ -3305,14 +3314,6 @@ function Remove-PlatformPackage
                             {
                                 $showDependencyPanel = $true
                                 $dependencyPanelPackageKey = ''
-                                $pendingDependencyPanelPackage = $null
-                            }
-                        }
-                        { $_ -in 'B', 'Backspace', 'Delete', 'LeftArrow' }
-                        {
-                            if ($showDependencyPanel)
-                            {
-                                $showDependencyPanel = $false
                                 $pendingDependencyPanelPackage = $null
                             }
                         }

@@ -353,7 +353,7 @@ Describe 'Remove-PlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[0m" } -Times 1
         }
 
-        It 'shows keyboard help from the removal picker' {
+        It 'shows keyboard help from the removal picker and returns on Esc' {
             $runner = & $script:NewPackageCommandRunner @{
                 'brew list --formula --versions' = Get-TestCommandResponse -Output @('git 2.44.0')
                 'brew list --cask --versions' = Get-TestCommandResponse -Output @()
@@ -362,7 +362,7 @@ Describe 'Remove-PlatformPackage' {
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             @(
                 [System.ConsoleKeyInfo]::new('?', [ConsoleKey]::Oem2, $true, $false, $false)
-                [System.ConsoleKeyInfo]::new('x', [ConsoleKey]::X, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new([Char]27, [ConsoleKey]::Escape, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
             ) | ForEach-Object { $keys.Enqueue($_) }
             $keyReader = {
@@ -373,6 +373,7 @@ Describe 'Remove-PlatformPackage' {
 
             $result.Selected | Should-Be 0
             $result.Removed | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Remove highlighted' } -Times 2 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C8) NAVIGATION" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C2) RETURN" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Remove-PlatformPackage Help' } -Times 1
@@ -446,7 +447,7 @@ Describe 'Remove-PlatformPackage' {
             $result.Selected | Should-Be 0
             $result.Removed | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Remove highlighted' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Menu' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Cancel' } -Times 1
             @($script:Invocations | Where-Object { $_.Key -eq 'brew uninstall git' }).Count | Should-Be 0
         }
 
@@ -537,7 +538,7 @@ Describe 'Remove-PlatformPackage' {
             Should-Invoke -CommandName Get-PlatformPackageDependency -ParameterFilter { $Direction -eq 'RequiredBy' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C9) RELATIONSHIPS" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 0 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Resolving dependencies...' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Dependencies [DependsOn + RequiredBy]' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Dependencies [DependsOn]' } -Times 1
@@ -546,6 +547,7 @@ Describe 'Remove-PlatformPackage' {
         }
 
         It 'returns from dependency view to the removal picker on <Name> when manager navigation is enabled' -TestCases @(
+            @{ Name = 'Esc'; Key = [ConsoleKey]::Escape; CharCode = 27 }
             @{ Name = 'Backspace'; Key = [ConsoleKey]::Backspace; CharCode = 8 }
             @{ Name = 'Delete'; Key = [ConsoleKey]::Delete; CharCode = 0 }
         ) {
@@ -570,6 +572,7 @@ Describe 'Remove-PlatformPackage' {
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             @(
                 [System.ConsoleKeyInfo]::new('d', [ConsoleKey]::D, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]$CharCode, $Key, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
             ) | ForEach-Object { $keys.Enqueue($_) }
@@ -581,6 +584,7 @@ Describe 'Remove-PlatformPackage' {
 
             $result.Selected | Should-Be 0
             $result.Removed | Should-Be 0
+            @($script:Invocations | Where-Object { $_.Key -eq 'brew uninstall git' }).Count | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Remove highlighted' } -Times 2
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'PACKAGE RELATIONSHIPS / HOMEBREW' } -Times 2
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Package list' } -Times 2

@@ -191,7 +191,7 @@ Describe 'Install-PlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install highlighted' } -Times 1
         }
 
-        It 'shows keyboard help from the query result picker' {
+        It 'shows keyboard help from the query result picker and returns on Esc' {
             $runner = & $script:NewPackageCommandRunner @{
                 'brew search --formulae git' = Get-TestCommandResponse -Output @('git')
                 'brew search --casks git' = Get-TestCommandResponse -Output @()
@@ -200,7 +200,7 @@ Describe 'Install-PlatformPackage' {
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             @(
                 [System.ConsoleKeyInfo]::new('?', [ConsoleKey]::Oem2, $true, $false, $false)
-                [System.ConsoleKeyInfo]::new('x', [ConsoleKey]::X, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new([Char]27, [ConsoleKey]::Escape, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
             ) | ForEach-Object { $keys.Enqueue($_) }
             $keyReader = {
@@ -211,6 +211,7 @@ Describe 'Install-PlatformPackage' {
 
             $result.Selected | Should-Be 0
             $result.Installed | Should-Be 0
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Install highlighted' } -Times 2 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C8) NAVIGATION" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C2) RETURN" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Install-PlatformPackage Help' } -Times 1

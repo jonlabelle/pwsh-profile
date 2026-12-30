@@ -149,10 +149,9 @@
         $packageThemeBullet = [String][Char]0x2022
         $packageThemeCursor = [String][Char]0x203A
         $packageThemeArrow = [String][Char]0x2192
-        $packageThemeKeyboard = [String][Char]0x2328
         $menuFrameBuffer = $null
 
-        foreach ($pickerHelper in 'GetPlatformPackagePickerControlLines', 'WritePlatformPackageConsoleFrame')
+        foreach ($pickerHelper in 'GetPlatformPackagePickerControlLines', 'ReadPlatformPackageConsoleLine', 'WritePlatformPackageConsoleFrame')
         {
             if (-not (Test-Path -LiteralPath "Function:\$pickerHelper"))
             {
@@ -486,40 +485,7 @@
 
             Write-PlatformPackageManagerPromptText -Text $Prompt
             [Console]::Write(': ')
-            $buffer = [System.Text.StringBuilder]::new()
-
-            while ($true)
-            {
-                $key = [Console]::ReadKey($true)
-
-                if ($key.Key -eq [ConsoleKey]::Enter)
-                {
-                    [Console]::WriteLine()
-                    return $buffer.ToString()
-                }
-
-                if ($key.Key -eq [ConsoleKey]::Escape)
-                {
-                    [Console]::WriteLine()
-                    return $null
-                }
-
-                if ($key.Key -eq [ConsoleKey]::Backspace)
-                {
-                    if ($buffer.Length -gt 0)
-                    {
-                        $buffer.Length = $buffer.Length - 1
-                        [Console]::Write("`b `b")
-                    }
-                    continue
-                }
-
-                if ($key.KeyChar -ge [char]32)
-                {
-                    $buffer.Append($key.KeyChar) | Out-Null
-                    [Console]::Write($key.KeyChar)
-                }
-            }
+            ReadPlatformPackageConsoleLine
         }
 
         function Read-PlatformPackageManagerKey
@@ -560,7 +526,8 @@
                 [ConsoleKeyInfo]$KeyInfo
             )
 
-            $isControlC = $KeyInfo.Key -eq [ConsoleKey]::C -and (($KeyInfo.Modifiers -band [ConsoleModifiers]::Control) -eq [ConsoleModifiers]::Control)
+            $isControlC = $KeyInfo.KeyChar -eq [Char]3 -or
+                ($KeyInfo.Key -eq [ConsoleKey]::C -and ($KeyInfo.Modifiers -band [ConsoleModifiers]::Control))
             return $KeyInfo.Key -in @([ConsoleKey]::Escape, [ConsoleKey]::Q) -or $isControlC
         }
 
@@ -657,8 +624,8 @@
                 'Result'
                 {
                     @(
-                        Get-PlatformPackageManagerHelpItem -Shortcut 'Any key or Enter' -Description 'return to the manager menu'
-                        Get-PlatformPackageManagerHelpItem -Shortcut 'Q, Esc, or Ctrl+C' -Description 'quit the manager'
+                        Get-PlatformPackageManagerHelpItem -Shortcut 'Esc or Enter' -Description 'return to the manager menu'
+                        Get-PlatformPackageManagerHelpItem -Shortcut 'Q or Ctrl+C' -Description 'quit the manager'
                         Get-PlatformPackageManagerHelpItem -Shortcut '?' -Description 'show this help'
                     )
                 }
@@ -666,7 +633,7 @@
                 {
                     @(
                         Get-PlatformPackageManagerHelpItem -Shortcut 'Text' -Description 'enter a package name, package id, or registry search term'
-                        Get-PlatformPackageManagerHelpItem -Shortcut 'Blank' -Description 'cancel the search workflow'
+                        Get-PlatformPackageManagerHelpItem -Shortcut 'Esc or blank' -Description 'cancel the search workflow'
                         Get-PlatformPackageManagerHelpItem -Shortcut '?' -Description 'show this help'
                     )
                 }
@@ -674,38 +641,30 @@
                 {
                     @(
                         Get-PlatformPackageManagerHelpItem -Shortcut 'Text' -Description 'enter a .json or .csv export path'
-                        Get-PlatformPackageManagerHelpItem -Shortcut 'Blank' -Description 'cancel the export workflow'
+                        Get-PlatformPackageManagerHelpItem -Shortcut 'Esc or blank' -Description 'cancel the export workflow'
                         Get-PlatformPackageManagerHelpItem -Shortcut '?' -Description 'show this help'
                     )
                 }
                 'ExportFormat'
                 {
                     @(
-                        Get-PlatformPackageManagerHelpItem -Shortcut '1 or JSON' -Description 'write JSON records'
+                        Get-PlatformPackageManagerHelpItem -Shortcut 'Enter, 1, or JSON' -Description 'write JSON records'
                         Get-PlatformPackageManagerHelpItem -Shortcut '2 or CSV' -Description 'write CSV records'
-                        Get-PlatformPackageManagerHelpItem -Shortcut 'Blank' -Description 'cancel the export workflow'
+                        Get-PlatformPackageManagerHelpItem -Shortcut 'Esc' -Description 'cancel the export workflow'
                         Get-PlatformPackageManagerHelpItem -Shortcut '?' -Description 'show this help'
                     )
                 }
                 'ExportDependencyMode'
                 {
-                    $items = @(
-                        Get-PlatformPackageManagerHelpItem -Shortcut '1 or None' -Description 'export package records only'
-                        Get-PlatformPackageManagerHelpItem -Shortcut '2 or DependsOn' -Description 'include direct dependencies'
-                        Get-PlatformPackageManagerHelpItem -Shortcut 'Blank' -Description 'export package records only'
-                        Get-PlatformPackageManagerHelpItem -Shortcut '?' -Description 'show this help'
-                    )
-
+                    Get-PlatformPackageManagerHelpItem -Shortcut '1 or None' -Description 'export package records only'
+                    Get-PlatformPackageManagerHelpItem -Shortcut '2 or DependsOn' -Description 'include direct dependencies'
                     if ((Get-PlatformPackageManagerDetectedName) -ne 'winget')
                     {
-                        $items = @(
-                            $items[0]
-                            Get-PlatformPackageManagerHelpItem -Shortcut '3 or Both' -Description 'include direct and required-by relationships'
-                            $items[1..($items.Count - 1)]
-                        )
+                        Get-PlatformPackageManagerHelpItem -Shortcut '3 or Both' -Description 'include direct and required-by relationships'
                     }
-
-                    $items
+                    Get-PlatformPackageManagerHelpItem -Shortcut 'Blank' -Description 'export package records only'
+                    Get-PlatformPackageManagerHelpItem -Shortcut 'Esc' -Description 'cancel the export workflow'
+                    Get-PlatformPackageManagerHelpItem -Shortcut '?' -Description 'show this help'
                 }
                 'DependencyDirection'
                 {
@@ -714,6 +673,7 @@
                         Get-PlatformPackageManagerHelpItem -Shortcut '2 or RequiredBy' -Description 'Show installed packages that depend on the requested package'
                         Get-PlatformPackageManagerHelpItem -Shortcut '3 or Both' -Description 'show both relationship directions'
                         Get-PlatformPackageManagerHelpItem -Shortcut 'Blank' -Description 'use DependsOn'
+                        Get-PlatformPackageManagerHelpItem -Shortcut 'Esc' -Description 'cancel the dependency lookup'
                         Get-PlatformPackageManagerHelpItem -Shortcut '?' -Description 'show this help'
                     )
                 }
@@ -723,6 +683,7 @@
                         Get-PlatformPackageManagerHelpItem -Shortcut 'Y or Yes' -Description 'accept the prompt'
                         Get-PlatformPackageManagerHelpItem -Shortcut 'N or No' -Description 'decline the prompt'
                         Get-PlatformPackageManagerHelpItem -Shortcut 'Blank' -Description 'use the displayed default'
+                        Get-PlatformPackageManagerHelpItem -Shortcut 'Esc' -Description 'cancel the prompt'
                         Get-PlatformPackageManagerHelpItem -Shortcut '?' -Description 'show this help'
                     )
                 }
@@ -758,25 +719,14 @@
             Write-PackageThemeText '  https://github.com/jonlabelle/pwsh-profile/issues' -ForegroundColor DarkGray
 
             Write-PackageThemeText ''
-            Write-PlatformPackageManagerPanelBorder -Position Top -Title 'Navigation'
             if ($KeyReader -or -not $PromptReader)
             {
-                Write-PlatformPackageManagerPanelLine -Segment @(
-                    [PSCustomObject]@{ Text = "$packageThemeKeyboard  "; Color = 'Cyan' }
-                    [PSCustomObject]@{ Text = 'Any key return  Q/Esc/Ctrl+C quit'; Color = 'DarkGray' }
-                )
-                Write-PlatformPackageManagerPanelBorder -Position Bottom
-                Write-PackageThemeText ''
+                Write-PlatformPackageManagerControls -Groups ([ordered]@{ Screen = [ordered]@{ Esc = 'Back' } })
                 $null = Read-PlatformPackageManagerKey
             }
             else
             {
-                Write-PlatformPackageManagerPanelLine -Segment @(
-                    [PSCustomObject]@{ Text = "$packageThemeKeyboard  "; Color = 'Cyan' }
-                    [PSCustomObject]@{ Text = 'Enter return'; Color = 'DarkGray' }
-                )
-                Write-PlatformPackageManagerPanelBorder -Position Bottom
-                Write-PackageThemeText ''
+                Write-PlatformPackageManagerControls -Groups ([ordered]@{ Screen = [ordered]@{ Enter = 'Back' } })
                 $null = Read-PlatformPackageManagerInput -Prompt 'Press Enter to return'
             }
         }
@@ -846,7 +796,7 @@
                 $value = $value.Trim()
                 if ([String]::IsNullOrWhiteSpace($value))
                 {
-                    return $null
+                    return 'Json'
                 }
 
                 switch ($value.ToLowerInvariant())
@@ -1557,9 +1507,8 @@
                     Write-PackageThemeText ''
                 }
 
-                $quitKey = if ($KeyReader -or -not $PromptReader) { 'Esc' } else { 'Q' }
-                $screenControls = [ordered]@{ Enter = 'Menu'; '?' = 'Help' }
-                $screenControls[$quitKey] = 'Quit'
+                $backKey = if ($KeyReader -or -not $PromptReader) { 'Esc' } else { 'Enter' }
+                $screenControls = [ordered]@{ '?' = 'Help'; $backKey = 'Menu'; Q = 'Quit' }
                 Write-PlatformPackageManagerControls -Groups ([ordered]@{ Screen = $screenControls })
 
                 $isQuit = $false
@@ -1572,7 +1521,7 @@
                         continue
                     }
 
-                    $isQuit = Test-PlatformPackageManagerCancelKey -KeyInfo $pauseKey
+                    $isQuit = $pauseKey.Key -ne [ConsoleKey]::Escape -and (Test-PlatformPackageManagerCancelKey -KeyInfo $pauseKey)
                 }
                 else
                 {
@@ -2016,7 +1965,8 @@
                 if ($SelectedIndex -ge 0)
                 {
                     Write-PlatformPackageManagerControls -Groups ([ordered]@{
-                            Actions = [ordered]@{ 'Up/Down' = 'Choose'; Enter = 'Open'; '1-6' = 'Open by number' }
+                            Actions = [ordered]@{ Enter = 'Open'; '1-6' = 'Open by number' }
+                            Browse = [ordered]@{ 'Up/Down' = 'Move' }
                             Screen = [ordered]@{ '?' = 'Help'; Esc = 'Quit' }
                         })
                 }

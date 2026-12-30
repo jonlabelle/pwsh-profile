@@ -255,8 +255,9 @@ Describe 'Show-InstalledPlatformPackage' {
             $result.Count | Should-Be 0
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*CONTROLS*' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Dependencies' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' View dependencies' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Exit' } -Times 1
+            (Get-CapturedPickerText) | Should-MatchString '(?s)Actions.*\[Enter\] View dependencies.*Browse.*\[F\] Set name/ID filter.*Package.*\[R\] Remove highlighted.*Screen.*\[Esc\] Exit'
             (Get-CapturedPickerText -like '*1-1 of 1 visible*inventory: all installed*filter: all*') | Should-Be $true
             $escapeCharacter = [String][Char]27
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[38;5;37m" } -Times 1
@@ -264,12 +265,13 @@ Describe 'Show-InstalledPlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$escapeCharacter[0m" } -Times 1
         }
 
-        It 'does not exit when Enter is pressed in browse mode' {
+        It 'opens dependencies when Enter is pressed in browse mode' {
             $runner = & $script:NewPackageCommandRunner @{
                 'brew list --formula --versions' = (& $script:NewTestCommandResponse -Output @('git 2.44.0'))
                 'brew list --cask --versions' = (& $script:NewTestCommandResponse -Output @())
             }
 
+            Mock -CommandName Get-PlatformPackageDependency -MockWith { @() }
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             @(
                 [System.ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false)
@@ -282,7 +284,8 @@ Describe 'Show-InstalledPlatformPackage' {
             $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Dependencies' } -Times 2
+            Should-Invoke -CommandName Get-PlatformPackageDependency -Times 2 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Package list' } -Times 1
         }
 
         It 'ignores Backspace and Delete as manager navigation when not launched by the manager' {
@@ -304,7 +307,7 @@ Describe 'Show-InstalledPlatformPackage' {
             $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Dependencies' } -Times 3
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' View dependencies' } -Times 3
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 0 -Exactly
         }
 
@@ -326,7 +329,7 @@ Describe 'Show-InstalledPlatformPackage' {
             $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader -ReturnToPlatformPackageManagerOnBackKey)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Dependencies' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' View dependencies' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Menu' } -Times 1
         }
 
@@ -494,7 +497,7 @@ Describe 'Show-InstalledPlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -like '*source: All*' } -Times 1
         }
 
-        It 'shows keyboard help from the picker when question mark is pressed' {
+        It 'shows keyboard help when question mark is pressed and returns on Esc' {
             $runner = & $script:NewPackageCommandRunner @{
                 'brew list --formula --versions' = (& $script:NewTestCommandResponse -Output @('git 2.44.0'))
                 'brew list --cask --versions' = (& $script:NewTestCommandResponse -Output @())
@@ -503,7 +506,7 @@ Describe 'Show-InstalledPlatformPackage' {
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             @(
                 [System.ConsoleKeyInfo]::new('?', [ConsoleKey]::Oem2, $true, $false, $false)
-                [System.ConsoleKeyInfo]::new('x', [ConsoleKey]::X, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new([Char]27, [ConsoleKey]::Escape, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
             ) | ForEach-Object { $keys.Enqueue($_) }
             $keyReader = {
@@ -516,12 +519,11 @@ Describe 'Show-InstalledPlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C8) NAVIGATION" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C2) RETURN" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Show-InstalledPlatformPackage Help' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'D: ' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'open or close the dependency view for the current package' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'B, Backspace, Delete, or LeftArrow: ' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'return to the package list from the dependency view' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'V: ' } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'load a missing winget description when available' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Enter or D: ' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'view dependencies for the highlighted package' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Esc: ' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' View dependencies' } -Times 2 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'V: ' } -Times 0 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'I: ' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'switch between all installed and explicitly requested packages' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'E: ' } -Times 1
@@ -695,7 +697,7 @@ Describe 'Show-InstalledPlatformPackage' {
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'PACKAGE RELATIONSHIPS / HOMEBREW' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C7) PACKAGE DETAILS" } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq "$([char]0x25C9) RELATIONSHIPS" } -Times 1
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 1
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 0 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Resolving dependencies...' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Dependencies [DependsOn + RequiredBy]' } -Times 1
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Dependencies [DependsOn]' } -Times 1
@@ -730,6 +732,7 @@ Describe 'Show-InstalledPlatformPackage' {
         }
 
         It 'returns from dependency view to the package list on <Name> when manager navigation is enabled' -TestCases @(
+            @{ Name = 'Esc'; Key = [ConsoleKey]::Escape; CharCode = 27 }
             @{ Name = 'Backspace'; Key = [ConsoleKey]::Backspace; CharCode = 8 }
             @{ Name = 'Delete'; Key = [ConsoleKey]::Delete; CharCode = 0 }
         ) {
@@ -754,6 +757,7 @@ Describe 'Show-InstalledPlatformPackage' {
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             @(
                 [System.ConsoleKeyInfo]::new('d', [ConsoleKey]::D, $false, $false, $false)
+                [System.ConsoleKeyInfo]::new('r', [ConsoleKey]::R, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]$CharCode, $Key, $false, $false, $false)
                 [System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true)
             ) | ForEach-Object { $keys.Enqueue($_) }
@@ -764,7 +768,8 @@ Describe 'Show-InstalledPlatformPackage' {
             $result = @(Show-InstalledPlatformPackage -PackageManager brew -CommandRunner $runner -KeyReader $keyReader -ReturnToPlatformPackageManagerOnBackKey)
 
             $result.Count | Should-Be 0
-            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Dependencies' } -Times 2
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' View dependencies' } -Times 2 -Exactly
+            Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Remove package' } -Times 0 -Exactly
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'PACKAGE RELATIONSHIPS / HOMEBREW' } -Times 2
             Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Package list' } -Times 2
         }
@@ -970,13 +975,13 @@ Describe 'Show-InstalledPlatformPackage' {
             $visibleOutput | Should-MatchString 'winget install --id JohnMacFarlane\.Pandoc --exact --source winget'
         }
 
-        It 'exports visible packages to JSON from the picker when E is used' {
+        It 'exports visible packages from the picker with Enter accepting JSON and packages only' {
             $runner = & $script:NewPackageCommandRunner @{
                 'brew list --formula --versions' = (& $script:NewTestCommandResponse -Output @('git 2.44.0', 'curl 8.7.1'))
                 'brew list --cask --versions' = (& $script:NewTestCommandResponse -Output @())
             }
 
-            $exportPath = Join-Path -Path $TestDrive -ChildPath 'installed-packages.json'
+            $exportPath = Join-Path -Path $TestDrive -ChildPath 'installed-packages'
             $keys = [System.Collections.Generic.Queue[System.ConsoleKeyInfo]]::new()
             $keys.Enqueue([System.ConsoleKeyInfo]::new('e', [ConsoleKey]::E, $false, $false, $false))
             foreach ($pathChar in $exportPath.ToCharArray())
@@ -984,7 +989,8 @@ Describe 'Show-InstalledPlatformPackage' {
                 $keys.Enqueue([System.ConsoleKeyInfo]::new($pathChar, [ConsoleKey]::A, $false, $false, $false))
             }
             $keys.Enqueue([System.ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false))
-            $keys.Enqueue([System.ConsoleKeyInfo]::new('n', [ConsoleKey]::N, $false, $false, $false))
+            $keys.Enqueue([System.ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false))
+            $keys.Enqueue([System.ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false))
             $keys.Enqueue([System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true))
             $keyReader = {
                 return $keys.Dequeue()
@@ -999,7 +1005,7 @@ Describe 'Show-InstalledPlatformPackage' {
             ($exportedPackages | Where-Object { $_.Name -eq 'git' }).InstalledVersion | Should-Be '2.44.0'
             ($exportedPackages | Where-Object { $_.Name -eq 'git' }).InstallCommand | Should-Be 'brew install git'
             ($exportedPackages | Where-Object { $_.Name -eq 'curl' }).PackageManager | Should-Be 'brew'
-            (Get-CapturedPickerText) | Should-MatchString 'Exported 2 package\(s\) to .*installed-packages\.json \(JSON\)'
+            (Get-CapturedPickerText) | Should-MatchString 'Exported 2 package\(s\) to .*installed-packages \(JSON\)'
         }
 
         It 'exports selected packages to CSV with dependencies from the picker' {
@@ -1047,7 +1053,7 @@ Describe 'Show-InstalledPlatformPackage' {
                 $keys.Enqueue([System.ConsoleKeyInfo]::new($pathChar, [ConsoleKey]::A, $false, $false, $false))
             }
             $keys.Enqueue([System.ConsoleKeyInfo]::new([Char]13, [ConsoleKey]::Enter, $false, $false, $false))
-            $keys.Enqueue([System.ConsoleKeyInfo]::new('b', [ConsoleKey]::B, $false, $false, $false))
+            $keys.Enqueue([System.ConsoleKeyInfo]::new('3', [ConsoleKey]::D3, $false, $false, $false))
             $keys.Enqueue([System.ConsoleKeyInfo]::new([Char]3, [ConsoleKey]::C, $false, $false, $true))
             $keyReader = {
                 return $keys.Dequeue()

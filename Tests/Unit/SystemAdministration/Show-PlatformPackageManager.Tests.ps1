@@ -126,7 +126,8 @@ Describe 'Show-PlatformPackageManager' {
         $result.Count | Should-Be 0
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Platform Package Manager' } -Times 2
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'INSTALLED PACKAGES / HOMEBREW' } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 1
+        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Menu' } -Times 1 -Exactly
+        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 0 -Exactly
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Show installed packages' } -Times 0 -Exactly
     }
 
@@ -223,7 +224,7 @@ Describe 'Show-PlatformPackageManager' {
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq '  https://github.com/jonlabelle/pwsh-profile/issues' } -Times 1
     }
 
-    It 'routes installed package export through Show-InstalledPlatformPackage from the manager shortcut' {
+    It 'routes export through Show-InstalledPlatformPackage and defaults to JSON on Enter' {
         Mock -CommandName Show-InstalledPlatformPackage -MockWith {
             [PSCustomObject]@{
                 PSTypeName = 'InstalledPlatformPackage.ExportResult'
@@ -235,8 +236,8 @@ Describe 'Show-PlatformPackageManager' {
             }
         }
 
-        $exportPath = Join-Path -Path $TestDrive -ChildPath 'installed-packages.json'
-        $promptReader = & $script:NewPromptReader @($exportPath, '')
+        $exportPath = Join-Path -Path $TestDrive -ChildPath 'installed-packages'
+        $promptReader = & $script:NewPromptReader @($exportPath, '', '')
         $keyReader = & $script:NewKeyReader @(
             [System.ConsoleKeyInfo]::new('e', [ConsoleKey]::E, $false, $false, $false)
             [System.ConsoleKeyInfo]::new('q', [ConsoleKey]::Q, $false, $false, $false)
@@ -258,7 +259,7 @@ Describe 'Show-PlatformPackageManager' {
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Export completed.' } -Times 1
     }
 
-    It 'shows keyboard help from a manager result screen' {
+    It 'uses Esc to close result help and then return to the menu' {
         Mock -CommandName Upgrade-PlatformPackage -MockWith {
             [PSCustomObject]@{
                 PackageManager = 'brew'
@@ -276,16 +277,19 @@ Describe 'Show-PlatformPackageManager' {
         $keyReader = & $script:NewKeyReader @(
             [System.ConsoleKeyInfo]::new('1', [ConsoleKey]::D1, $false, $false, $false)
             [System.ConsoleKeyInfo]::new('?', [ConsoleKey]::Oem2, $true, $false, $false)
-            [System.ConsoleKeyInfo]::new('x', [ConsoleKey]::X, $false, $false, $false)
-            [System.ConsoleKeyInfo]::new('q', [ConsoleKey]::Q, $false, $false, $false)
+            [System.ConsoleKeyInfo]::new([Char]27, [ConsoleKey]::Escape, $false, $false, $false)
+            [System.ConsoleKeyInfo]::new([Char]27, [ConsoleKey]::Escape, $false, $false, $false)
+            [System.ConsoleKeyInfo]::new([Char]27, [ConsoleKey]::Escape, $false, $false, $false)
         )
 
         $result = @(Show-PlatformPackageManager -PackageManager brew -PromptReader $promptReader -KeyReader $keyReader)
 
         $result.Count | Should-Be 0
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Platform Package Manager Help' } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Any key or Enter: ' } -Times 1
+        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Esc or Enter: ' } -Times 1
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'return to the manager menu' } -Times 1
+        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Menu' } -Times 2 -Exactly
+        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Open by number' } -Times 2 -Exactly
     }
 
     It 'routes search installs through Install-PlatformPackage with NoSudo forwarded' {
@@ -456,7 +460,8 @@ Describe 'Show-PlatformPackageManager' {
         $result.Count | Should-Be 0
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'Platform Package Manager' } -Times 2
         Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq 'PACKAGE REMOVAL / HOMEBREW' } -Times 1
-        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 1
+        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -eq ' Cancel' } -Times 1 -Exactly
+        Should-Invoke -CommandName Write-Host -ParameterFilter { $Object -match '^\s*\[Backspace\]$' } -Times 0 -Exactly
         @($script:Invocations | Where-Object { $_.Key -eq 'brew uninstall git' }).Count | Should-Be 0
     }
 

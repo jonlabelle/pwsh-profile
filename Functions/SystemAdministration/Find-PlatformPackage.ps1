@@ -10,9 +10,10 @@ function Find-PlatformPackage
         Homebrew on macOS, and apt or apk on Linux.
 
         By default, searches open an interactive remote-search UI with a prompt-based search
-        box and a neatly formatted results browser. From the browser, press I to install the
-        current package or the selected packages. Use -PassThru to return the selected records,
-        or the current package if nothing is selected, instead of installing them.
+        box and a results browser. Use Space to select packages and Enter to install the
+        selection, or press I to install the highlighted package or the selection. Use
+        -PassThru to have Enter return the selected records, or the highlighted package
+        if nothing is selected. Press / for a new search and Esc to go back.
 
         Use -NonInteractive to return search results as PowerShell objects so they can be
         filtered, formatted, or piped into Install-PlatformPackage. Use -Top to cap broad
@@ -180,18 +181,13 @@ function Find-PlatformPackage
         $packageThemeCritical = $packageThemeEscape + '[91m'
         $packageThemeReset = $packageThemeEscape + '[0m'
 
-        if (-not (Test-Path -LiteralPath 'Function:\WritePlatformPackagePickerFrame'))
+        foreach ($pickerHelper in 'WritePlatformPackagePickerFrame', 'GetPlatformPackagePickerSelectionBar', 'ReadPlatformPackageConsoleLine')
         {
-            $pickerDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'PlatformPackage'
-            $pickerFramePath = Join-Path -Path $pickerDirectory -ChildPath 'WritePlatformPackagePickerFrame.ps1'
-            . $pickerFramePath
-        }
-
-        if (-not (Test-Path -LiteralPath 'Function:\GetPlatformPackagePickerSelectionBar'))
-        {
-            $pickerDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'PlatformPackage'
-            $pickerSelectionBarPath = Join-Path -Path $pickerDirectory -ChildPath 'GetPlatformPackagePickerSelectionBar.ps1'
-            . $pickerSelectionBarPath
+            if (-not (Test-Path -LiteralPath "Function:\$pickerHelper"))
+            {
+                $pickerDirectory = Join-Path -Path (Join-Path -Path $PSScriptRoot -ChildPath 'Private') -ChildPath 'PlatformPackage'
+                . (Join-Path -Path $pickerDirectory -ChildPath "$pickerHelper.ps1")
+            }
         }
 
         function Write-PackageThemeText
@@ -1752,7 +1748,12 @@ function Find-PlatformPackage
 
             if ($QueryReader)
             {
-                return ConvertTo-PackageText -Value (& $QueryReader -CurrentQuery $CurrentQuery)
+                $inputValue = & $QueryReader -CurrentQuery $CurrentQuery
+                if ($null -eq $inputValue)
+                {
+                    return $null
+                }
+                return ConvertTo-PackageText -Value $inputValue
             }
 
             try
@@ -1770,12 +1771,18 @@ function Find-PlatformPackage
             while ($true)
             {
                 [Console]::Write('Search registry query ')
-                [Console]::Write("$packageThemeMuted(blank to exit, ? for help)$packageThemeReset")
+                [Console]::Write("$packageThemeMuted(Esc to cancel, ? for help)$packageThemeReset")
                 [Console]::Write(': ')
-                $value = ConvertTo-PackageText -Value ([Console]::ReadLine())
+                $inputValue = ReadPlatformPackageConsoleLine
+                if ($null -eq $inputValue)
+                {
+                    return $null
+                }
+                $value = ConvertTo-PackageText -Value $inputValue
                 if ($value -eq '?')
                 {
                     Write-PackageThemeText 'Enter a package name, package id, or registry search term.' -ForegroundColor White
+                    Write-PackageThemeText 'Esc cancels the current prompt.' -ForegroundColor White
                     Write-PackageThemeText 'Blank input exits the search workflow.' -ForegroundColor White
                     Write-PackageThemeText 'Use / from the result picker to start another search.' -ForegroundColor White
                     continue
@@ -2206,6 +2213,7 @@ function Find-PlatformPackage
             {
                 $groups = [ordered]@{}
                 $hasVisiblePackages = $visiblePackages.Count -gt 0
+                $installAction = if ($selectedCount -gt 0) { "Install $selectedCount selected" } else { 'Install highlighted' }
                 if ($hasVisiblePackages)
                 {
                     $actions = [ordered]@{}
@@ -2213,9 +2221,9 @@ function Find-PlatformPackage
                     {
                         $actions['Enter'] = if ($selectedCount -gt 0) { "Return $selectedCount selected" } else { 'Return highlighted' }
                     }
-                    else
+                    elseif ($selectedCount -gt 0)
                     {
-                        $actions['I'] = 'Install'
+                        $actions['Enter'] = $installAction
                     }
                     if ($EnableSelection)
                     {
@@ -2224,10 +2232,6 @@ function Find-PlatformPackage
                         $actions['A'] = if ($allVisibleSelected) { 'Clear all' } else { 'Select all' }
                     }
                     $groups['Actions'] = $actions
-                    if ($EnableReturnSelection)
-                    {
-                        $groups['Package'] = [ordered]@{ I = 'Install' }
-                    }
                 }
 
                 $browse = [ordered]@{}
@@ -2243,13 +2247,30 @@ function Find-PlatformPackage
                 }
                 $groups['Browse'] = $browse
 
-                $screen = [ordered]@{ '?' = 'Help'; Esc = 'Exit' }
-                if ($ReturnToPlatformPackageManagerOnBackKey)
+                if ($hasVisiblePackages -and ($EnableReturnSelection -or $selectedCount -eq 0))
                 {
-                    $screen['Backspace'] = 'Menu'
+                    $groups['Package'] = [ordered]@{ I = $installAction }
                 }
-                $groups['Screen'] = $screen
+
+                $groups['Screen'] = [ordered]@{
+                    '?' = 'Help'
+                    Esc = if ($ReturnToPlatformPackageManagerOnBackKey) { 'Menu' } else { 'Exit' }
+                }
                 return $groups
+            }
+
+            function Read-PickerSearchQuery
+            {
+                Clear-PickerFrame
+                $newQuery = Get-InteractiveSearchQuery -CurrentQuery $QueryText
+                if ($null -ne $newQuery)
+                {
+                    return [PSCustomObject]@{
+                        Action = 'SearchAgain'
+                        Query = $newQuery
+                        SelectedPackages = @()
+                    }
+                }
             }
 
             function Write-PickerFrame
@@ -2571,8 +2592,11 @@ function Find-PlatformPackage
                 Write-PackageThemeText "$([char]0x25B8) SEARCH ACTIONS" -ForegroundColor Cyan
                 Write-PackagePickerHelpItem -Shortcut '/' -Description 'start a new search'
                 Write-PackagePickerHelpItem -Shortcut 'I' -Description 'install selected packages, or the current package if none are selected'
-                Write-PackagePickerHelpItem -Shortcut 'V' -Description 'load a missing winget description when available'
-                Write-PackagePickerHelpItem -Shortcut 'Q, Esc, or Ctrl+C' -Description 'exit the search browser'
+                if ($allPackages[0].PackageManager -eq 'winget')
+                {
+                    Write-PackagePickerHelpItem -Shortcut 'V' -Description 'load a missing winget description when available'
+                }
+                Write-PackagePickerHelpItem -Shortcut 'Esc, Q, or Ctrl+C' -Description 'exit the search browser'
                 if ($ReturnToPlatformPackageManagerOnBackKey)
                 {
                     Write-PackagePickerHelpItem -Shortcut 'Backspace or Delete' -Description 'return to the package manager menu'
@@ -2598,16 +2622,20 @@ function Find-PlatformPackage
                 {
                     Write-PackagePickerHelpItem -Shortcut 'Enter' -Description 'return selected packages, or the current package if none are selected'
                 }
+                else
+                {
+                    Write-PackagePickerHelpItem -Shortcut 'Enter' -Description 'install selected packages'
+                }
 
                 Write-PackageThemeText ''
                 Write-PackageThemeText "$([char]0x25C2) RETURN" -ForegroundColor Cyan
-                Write-PackageThemeText 'Press any key to return to the picker. Q/Esc/Ctrl+C exits.' -ForegroundColor DarkGray
+                Write-PackageThemeText 'Press Esc to return to the picker, or Q or Ctrl+C to exit the browser.' -ForegroundColor DarkGray
 
                 $helpKey = & $KeyReader
                 Clear-Host
                 $pickerRenderState.UseInPlaceRedraw = $restoreInPlaceRedraw
                 $pickerRenderState.RenderedLineCount = 0
-                return (Test-PackagePickerCancelKey -KeyInfo $helpKey)
+                return ($helpKey.Key -ne [ConsoleKey]::Escape -and (Test-PackagePickerCancelKey -KeyInfo $helpKey))
             }
 
             try
@@ -2756,13 +2784,10 @@ function Find-PlatformPackage
                             continue
                         }
 
-                        if ($key.Key -eq [ConsoleKey]::Oem2 -and $key.KeyChar -eq '/')
+                        if ($key.KeyChar -eq '/')
                         {
-                            Clear-PickerFrame
-                            return [PSCustomObject]@{
-                                Action = 'SearchAgain'
-                                SelectedPackages = @()
-                            }
+                            $search = Read-PickerSearchQuery
+                            if ($null -ne $search) { return $search }
                         }
 
                         continue
@@ -2964,16 +2989,10 @@ function Find-PlatformPackage
                                 }
                             }
                         }
-                        'Oem2'
+                        { $key.KeyChar -eq '/' }
                         {
-                            if ($key.KeyChar -eq '/')
-                            {
-                                Clear-PickerFrame
-                                return [PSCustomObject]@{
-                                    Action = 'SearchAgain'
-                                    SelectedPackages = @()
-                                }
-                            }
+                            $search = Read-PickerSearchQuery
+                            if ($null -ne $search) { return $search }
                         }
                         'Spacebar'
                         {
@@ -3001,9 +3020,10 @@ function Find-PlatformPackage
                                 $pendingWingetDescriptionLookupKey = $currentPackageLookupKey
                             }
                         }
-                        'Enter'
+                        { $_ -in 'Enter', 'I' }
                         {
-                            if (-not $EnableReturnSelection)
+                            $isEnter = $key.Key -eq [ConsoleKey]::Enter
+                            if ($isEnter -and -not $EnableReturnSelection -and $selectedCount -eq 0)
                             {
                                 break
                             }
@@ -3015,20 +3035,7 @@ function Find-PlatformPackage
 
                             Clear-PickerFrame
                             return [PSCustomObject]@{
-                                Action = 'Return'
-                                SelectedPackages = @($selectedPackages)
-                            }
-                        }
-                        'I'
-                        {
-                            Clear-PickerFrame
-                            if ($selectedPackages.Count -eq 0)
-                            {
-                                $selectedPackages = @($visiblePackages[$cursor])
-                            }
-
-                            return [PSCustomObject]@{
-                                Action = 'Install'
+                                Action = if ($isEnter -and $EnableReturnSelection) { 'Return' } else { 'Install' }
                                 SelectedPackages = @($selectedPackages)
                             }
                         }
@@ -3059,18 +3066,13 @@ function Find-PlatformPackage
         if ($useInteractive)
         {
             $queryText = ConvertTo-PackageText -Value $Query
-            while ($true)
+            if ([String]::IsNullOrWhiteSpace($queryText))
             {
-                if ([String]::IsNullOrWhiteSpace($queryText))
-                {
-                    $queryText = Get-InteractiveSearchQuery -CurrentQuery $queryText
-                }
+                $queryText = Get-InteractiveSearchQuery -CurrentQuery $queryText
+            }
 
-                if ([String]::IsNullOrWhiteSpace($queryText))
-                {
-                    return @()
-                }
-
+            while (-not [String]::IsNullOrWhiteSpace($queryText))
+            {
                 $packages = @(Find-RegistryPackages -Manager $manager -QueryText $queryText)
 
                 if ($ExcludePackage -and $ExcludePackage.Count -gt 0)
@@ -3105,12 +3107,13 @@ function Find-PlatformPackage
 
                 if ($browserResult.Action -eq 'SearchAgain')
                 {
-                    $queryText = Get-InteractiveSearchQuery -CurrentQuery $queryText
+                    $queryText = $browserResult.Query
                     continue
                 }
 
                 return @()
             }
+            return @()
         }
 
         if ([String]::IsNullOrWhiteSpace($Query))
