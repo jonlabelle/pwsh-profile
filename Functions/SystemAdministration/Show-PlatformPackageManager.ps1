@@ -1399,8 +1399,7 @@
             {
                 Clear-Host
 
-                $recordSummary = if ($Result.RecordCount -eq 1) { '1 record' } else { "$($Result.RecordCount) records" }
-                Write-PlatformPackageManagerHeader -Title $Result.Title -Subtitle "Result: $recordSummary"
+                Write-PlatformPackageManagerHeader -Title $Result.Title
 
                 if (-not [String]::IsNullOrWhiteSpace($Result.Message))
                 {
