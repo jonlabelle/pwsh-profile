@@ -295,8 +295,14 @@ function Test-HttpResponse
         }
 
         $proxyAuth = $null
-        if ($ProxyCredential)
+        if ($PSBoundParameters.ContainsKey('ProxyCredential'))
         {
+            # Reject PSCredential.Empty before relying on runtime-specific conversion behavior.
+            if ([String]::IsNullOrEmpty($ProxyCredential.UserName))
+            {
+                throw '-ProxyCredential must provide a usable network credential.'
+            }
+
             $proxyAuth = $ProxyCredential.GetNetworkCredential()
             if ($null -eq $proxyAuth)
             {
